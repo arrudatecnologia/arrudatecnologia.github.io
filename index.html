@@ -111,7 +111,7 @@
       h2 { margin: 0 0 16px; font-size: 30px; line-height: 1.2; }
       h3 { margin: 0 0 14px; font-size: 24px; line-height: 1.25; }
       label { display: block; font-weight: 600; margin: 16px 0 7px; }
-      input, select {
+      input, select, textarea {
         width: 100%;
         min-height: 56px;
         padding: 13px 15px;
@@ -122,7 +122,7 @@
         border: 1.5px solid var(--borda);
         border-radius: 12px;
       }
-      input:focus, select:focus { outline: 3px solid rgba(90, 169, 236, .45); border-color: var(--azul); }
+      input:focus, select:focus, textarea:focus { outline: 3px solid rgba(90, 169, 236, .45); border-color: var(--azul); }
       input::placeholder { color: var(--placeholder); }
       input[type="range"] { padding: 0; min-height: 44px; border: 0; accent-color: var(--verde); }
       button {
@@ -189,6 +189,34 @@
         .acoes { margin-left: 0; }
         .acoes button { min-height: 46px; padding: 9px 14px; font-size: 16.5px; }
       }
+
+      /* Rastreamento: mapa grande + lista dos caminhões */
+      .rastreamento-grade { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+      .rastreamento-grade .card { margin: 0; }
+      .rastreamento-lista { display: grid; gap: 10px; }
+      .rastreamento-item { width: 100%; text-align: left; background: var(--aba-fundo); color: var(--aba-texto); padding: 14px 16px; font-weight: 400; }
+      .rastreamento-item .frota { display: block; font-size: 21px; font-weight: 800; }
+      .rastreamento-item .detalhe { display: block; margin-top: 3px; color: var(--suave); font-size: 16.5px; line-height: 1.45; }
+      .rastreamento-item.destacado { outline: 3px solid #d93025; background: var(--destaque); color: #fff; }
+      .rastreamento-item.destacado .detalhe { color: var(--destaque-suave); }
+      @media (max-width: 900px) { .rastreamento-grade { grid-template-columns: 1fr; } }
+
+      /* Desempenho: ranking por resultado por dia */
+      .desempenho-card { border-left: 8px solid var(--aba-fundo); }
+      .desempenho-card.primeiro { border-left-color: #d9a400; }
+      .desempenho-card.segundo { border-left-color: #9aa7b4; }
+      .desempenho-card.terceiro { border-left-color: #b87333; }
+      .desempenho-topo { display: flex; flex-wrap: wrap; gap: 8px 18px;
+        align-items: baseline; justify-content: space-between; }
+      .desempenho-topo h3 { margin: 0; }
+      .desempenho-resultado-dia { font-size: clamp(24px, 4vw, 34px);
+        font-weight: 800; color: var(--verde); white-space: nowrap; }
+      .desempenho-resultado-dia small { display: block; font-size: 15px;
+        font-weight: 600; color: var(--suave); text-align: right; }
+      .desempenho-grade { display: grid; gap: 10px 22px; margin-top: 14px;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+      .desempenho-grade p { margin: 0; font-size: 17px; line-height: 1.45; }
+      .desempenho-grade .rotulo { margin-bottom: 2px; }
 
       .demo-aviso {
         background: var(--demo-fundo);
@@ -400,6 +428,17 @@
         .grade { grid-template-columns: 1fr; }
         .grade-inicio, .grade-secundaria { grid-template-columns: 1fr 1fr; }
       }
+      textarea { min-height: 110px; resize: vertical; }
+      .recado-item { border: 1px solid var(--borda-suave); border-radius: 14px; padding: 16px; margin-bottom: 12px; background: var(--cartao); }
+      .recado-item h3 { margin-bottom: 4px; }
+      .recado-meta { color: var(--suave); font-size: 16px; margin: 0 0 8px; }
+      .recado-leituras { color: var(--verde-texto); font-weight: 700; margin: 10px 0 0; }
+      /* Visão de dono: seletor de frota e cartões por caminhão */
+      .dono-barra { border: 2px solid var(--destaque, #14406b); }
+      .grade-frota { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+      .cartao-caminhao { text-align: left; width: 100%; cursor: pointer; font: inherit; color: inherit; }
+      .cartao-caminhao h3 { margin: 0 0 2px; }
+      .cartao-caminhao .sub { margin: 2px 0; }
     </style>
   </head>
   <body>
@@ -447,6 +486,10 @@
             <button type="button" data-pagina="resumo">💰 Resumo do mês</button>
             <button type="button" data-pagina="ano">📅 Ano mês a mês</button>
             <button type="button" data-pagina="graficos">📊 Gráficos</button>
+            <button type="button" data-pagina="trechos">🛣 Trechos</button>
+            <button type="button" data-pagina="desempenho">🏆 Desempenho</button>
+            <button type="button" data-pagina="rastreamento">📍 Rastreamento</button>
+            <button type="button" data-pagina="recados">📣 Recados</button>
           </nav>
         </div>
 
@@ -455,6 +498,18 @@
           Não são as suas viagens de verdade.
         </div>
         <p id="msg-painel" class="msg" role="status" aria-live="polite"></p>
+
+        <!-- Visão de dono: só aparece para o login de dono -->
+        <div id="barra-dono" class="card dono-barra" hidden>
+          <h2>🏢 Empresa</h2>
+          <p class="dica">Você entrou como empresa e enxerga todas as frotas.
+            Escolha um motorista para ver as páginas só dele, ou deixe em
+            <b>Todos os motoristas</b> para somar a frota inteira.</p>
+          <div class="controle" style="max-width:560px">
+            <label for="sel-motorista">Motorista / frota</label>
+            <select id="sel-motorista"></select>
+          </div>
+        </div>
 
         <!-- Início -->
         <section id="pagina-inicio" class="pagina">
@@ -467,6 +522,7 @@
             </div>
           </div>
           <div id="inicio-conteudo"></div>
+          <div id="dono-conteudo"></div>
         </section>
 
         <!-- Viagens -->
@@ -482,8 +538,8 @@
               meta ponderada: <b>100% = bateu a meta</b>. Verde é meta batida ou passada;
               vermelho é abaixo da meta. O salário de cada viagem usa a <b>% automática</b> do
               mês daquela viagem, calculada pela média de consumo — não precisa digitar %.
-              Se houver uma % manual salva no aplicativo, ela prevalece. Sem abastecimento
-              naquele mês, o painel avisa que falta abastecimento.
+              Se houver uma % manual salva no aplicativo, ela prevalece. Sem ciclo de tanque cheio fechado
+              naquele mês, o painel avisa que falta fechar o ciclo.
             </p>
             <p class="dica" id="viagens-contagem"></p>
           </div>
@@ -519,8 +575,8 @@
               </div>
             </div>
             <p class="dica">
-              A <b>% automática</b> do mês já vem calculada: média real (km total ÷ litros
-              abastecidos no mês) comparada com a meta ponderada — cada 0,10 km/L acima ou
+              A <b>% automática</b> do mês já vem calculada: média real do óleo
+              consumido, de tanque cheio a tanque cheio, comparada com a meta ponderada — cada 0,10 km/L acima ou
               abaixo da meta muda 1% (meta 2,40: média 2,50 = 11%, 2,30 = 9%), entre 8% e 13%.
               Alcançou 10% ou mais, ganha +1% de bônus automático (10% vira 11%, 11% vira 12%,
               12% vira 13%, 13% vira 14%). Abaixo de 10% não tem bônus. O teto é 14%.
@@ -545,7 +601,7 @@
               (sem precisar digitar %; uma % manual salva no aplicativo prevalece), o
               faturamento e o seu salário. Verde é 10% ou mais (com bônus automático de +1%,
               teto de 14%); vermelho é abaixo de 10%, sem bônus.
-              Mês sem abastecimento mostra o aviso de que falta abastecimento.
+              Mês sem ciclo de tanque cheio fechado mostra o aviso de que falta fechar o ciclo.
               Toque num mês com viagens para abrir o Resumo daquele mês.
             </p>
           </div>
@@ -555,6 +611,55 @@
         <!-- Gráficos -->
         <section id="pagina-graficos" class="pagina" hidden>
           <div id="graficos-conteudo"></div>
+        </section>
+
+        <!-- Trechos percorridos -->
+        <section id="pagina-trechos" class="pagina" hidden>
+          <div id="trechos-conteudo"></div>
+        </section>
+
+        <!-- Desempenho: resultado por dia (só mostra números, não muda salário) -->
+        <section id="pagina-desempenho" class="pagina" hidden>
+          <div class="card">
+            <h2>🏆 Desempenho</h2>
+            <div class="controle">
+              <label for="sel-periodo-desempenho">Período</label>
+              <select id="sel-periodo-desempenho"></select>
+            </div>
+            <p class="dica">
+              <b>Resultado por dia</b> é o que sobra por dia depois das contas:
+              faturamento menos diesel, menos salário e menos despesas, dividido
+              pelos dias do período. Ele junta duas coisas boas ao mesmo tempo:
+              faturar bem e gastar pouco óleo. Esta página só mostra os números —
+              não muda a %, o bônus nem o salário de ninguém.
+            </p>
+          </div>
+          <div id="desempenho-conteudo"></div>
+        </section>
+
+        <!-- Rastreamento: janela do rastreador do caminhão (não rastreia o motorista) -->
+        <section id="pagina-rastreamento" class="pagina" hidden>
+          <div id="rastreamento-conteudo"></div>
+        </section>
+
+        <!-- Recados para os motoristas -->
+        <section id="pagina-recados" class="pagina" hidden>
+          <div class="card">
+            <h2>📣 Recados para os motoristas</h2>
+            <p class="dica">
+              Escreva o recado e toque em enviar: ele aparece no aplicativo dos motoristas,
+              na aba Recados. Exemplo: restrição de horário para 9 eixos em Minas Gerais
+              das 16h às 22h por feriado. O motorista confirma tocando no botão OK verde
+              e a leitura aparece aqui embaixo.
+            </p>
+            <label for="recado-titulo">Título do recado</label>
+            <input id="recado-titulo" type="text" placeholder="Ex.: Restrição em Minas Gerais no feriado" autocomplete="off" />
+            <label for="recado-texto">Texto do recado</label>
+            <textarea id="recado-texto" placeholder="Ex.: Atenção: conjunto de 9 eixos não roda em MG das 16h às 22h no feriado. Encoste em lugar seguro."></textarea>
+            <button id="btn-enviar-recado" class="btn-green btn-login" type="button">📣 Enviar recado</button>
+            <p class="msg" id="msg-recados" role="status" aria-live="polite"></p>
+          </div>
+          <div id="recados-conteudo"></div>
         </section>
       </section>
     </main>
@@ -570,9 +675,15 @@
       var modoDemo = false;
       var perfil = null;
       var viagens = [], abastecimentos = [], despesas = [];
+      var recados = [], recadosLidos = [], recadosErro = "";
+      // Visão de dono: todos os motoristas e os dados de cada um.
+      var ehDono = false, todosMotoristas = [], dadosPorMotorista = {};
+      var motoristaSel = "todos"; // "todos" ou o id do motorista
       var META_VAZIO = 3.6, META_CARREGADO = 1.8, CAVALARIA = "560";
       var salarioCfg = {};
+      var ultimaLocalizacao = null;
       var periodoInicio = null, mesResumo = null, anoSel = null, pctSimulacao = 10;
+      var periodoDesempenho = null;
       var pctSimulacaoTocada = false; // true só quando ele arrasta/digita na simulação
       var cacheInfoPct = {};
       var temaAtual = document.documentElement.getAttribute("data-tema") === "claro"
@@ -783,6 +894,48 @@
           throw erro;
         });
       }
+      function enviar(caminho, corpo, jaTentouRenovar) {
+        return fetch(SUPABASE_URL + caminho, {
+          method: "POST",
+          headers: {
+            "apikey": SUPABASE_KEY,
+            "Authorization": "Bearer " + sessao.access_token,
+            "Content-Type": "application/json",
+            "Prefer": "return=representation"
+          },
+          body: JSON.stringify(corpo)
+        }).then(function (resp) {
+          if (resp.status === 401 && !jaTentouRenovar) {
+            return renovarSessao().then(function () {
+              return enviar(caminho, corpo, true);
+            }, function () {
+              var erro = new Error("Sua sessão venceu. Entre de novo.");
+              erro.sessaoVencida = true;
+              throw erro;
+            });
+          }
+          return resp.json().catch(function () { return null; }).then(function (dados) {
+            if (!resp.ok) {
+              var bruto = dados && (dados.message || dados.msg || dados.hint || "");
+              var erro;
+              if (resp.status === 401 || resp.status === 403 ||
+                  /row-level security|permission denied/i.test(String(bruto))) {
+                erro = new Error("Falta liberar o envio de recados no servidor (um SQL rapidinho no Supabase). " +
+                  "O recado não foi enviado. Peça a liberação e tente de novo.");
+              } else {
+                erro = new Error("Não consegui enviar o recado agora. Confira a internet e tente de novo.");
+              }
+              erro.amigavel = true;
+              throw erro;
+            }
+            return dados;
+          });
+        }, function () {
+          var erro = new Error(ERRO_REDE);
+          erro.amigavel = true;
+          throw erro;
+        });
+      }
       function dadosDe(linha) {
         var d = linha && linha.dados;
         if (typeof d === "string") {
@@ -798,7 +951,199 @@
           Object.keys(d).forEach(function (k) { item[k] = d[k]; });
           if (!item.data && linha.data) item.data = linha.data;
           if (item.id === undefined && linha.id !== undefined) item.id = linha.id;
+          if (linha.motorista_id) item.motoristaId = linha.motorista_id;
           return item;
+        });
+      }
+      /* DONO-INICIO: agrupamento e filtro por motorista (funções puras) */
+      function agruparPorMotorista(motoristas, listaViagens, listaAbast, listaDesp) {
+        var porId = {};
+        (motoristas || []).forEach(function (m) {
+          porId[m.id] = { perfil: m, viagens: [], abastecimentos: [], despesas: [] };
+        });
+        function por(lista, campo) {
+          (lista || []).forEach(function (item) {
+            var id = item.motoristaId;
+            if (!id) return;
+            if (!porId[id]) {
+              porId[id] = { perfil: { id: id, nome: "", frota: "", placa: "" },
+                            viagens: [], abastecimentos: [], despesas: [] };
+            }
+            porId[id][campo].push(item);
+          });
+        }
+        por(listaViagens, "viagens");
+        por(listaAbast, "abastecimentos");
+        por(listaDesp, "despesas");
+        return porId;
+      }
+      // Devolve { perfil, viagens, abastecimentos, despesas } da seleção:
+      // um motorista, ou todos somados (perfil = o do próprio dono, se houver).
+      function filtrarSelecao(porId, selecao, emailDono, listaMotoristas) {
+        if (selecao && selecao !== "todos" && porId[selecao]) {
+          var d = porId[selecao];
+          return { perfil: d.perfil, viagens: d.viagens,
+                   abastecimentos: d.abastecimentos, despesas: d.despesas };
+        }
+        var viagensT = [], abastT = [], despT = [], perfilDono = null;
+        Object.keys(porId).forEach(function (id) {
+          viagensT = viagensT.concat(porId[id].viagens);
+          abastT = abastT.concat(porId[id].abastecimentos);
+          despT = despT.concat(porId[id].despesas);
+        });
+        (listaMotoristas || []).forEach(function (m) {
+          if (emailDono && m.email && String(m.email).toLowerCase() ===
+              String(emailDono).toLowerCase()) perfilDono = m;
+        });
+        if (!perfilDono && listaMotoristas && listaMotoristas.length) {
+          perfilDono = listaMotoristas[0];
+        }
+        function porData(a, b) {
+          return String(a.data || "").localeCompare(String(b.data || ""));
+        }
+        return { perfil: perfilDono, viagens: viagensT.sort(porData),
+                 abastecimentos: abastT.sort(porData),
+                 despesas: despT.sort(porData) };
+      }
+      function rotuloMotorista(m) {
+        var nome = (m && m.nome) || "Motorista sem nome";
+        var extras = [];
+        if (m && m.frota) extras.push("Frota " + m.frota);
+        if (m && m.placa) extras.push("Placa " + m.placa);
+        return extras.length ? nome + " — " + extras.join(" · ") : nome;
+      }
+      /* DONO-FIM */
+      // Pergunta ao servidor se este login é dono (função eh_administrador).
+      // Se o SQL da visão de dono ainda não rodou, responde false e o
+      // painel segue normal, como motorista.
+      function perguntarSeDono() {
+        if (modoDemo || !sessao) return Promise.resolve(false);
+        return fetch(SUPABASE_URL + "/rest/v1/rpc/eh_administrador", {
+          method: "POST",
+          headers: {
+            "apikey": SUPABASE_KEY,
+            "Authorization": "Bearer " + sessao.access_token,
+            "Content-Type": "application/json"
+          },
+          body: "{}"
+        }).then(function (resp) {
+          if (!resp.ok) return false;
+          return resp.json().catch(function () { return false; });
+        }).then(function (r) { return r === true; })
+          .catch(function () { return false; });
+      }
+      function aplicarSelecao() {
+        var sel = filtrarSelecao(dadosPorMotorista, motoristaSel,
+                                 sessao && sessao.email, todosMotoristas);
+        perfil = sel.perfil;
+        viagens = sel.viagens;
+        abastecimentos = sel.abastecimentos;
+        despesas = sel.despesas;
+        aplicarPerfil();
+        if (ehDono && motoristaSel === "todos") {
+          // Somando a frota: % manual e posição são de cada motorista,
+          // não da soma. A % da soma sai da conta automática geral.
+          salarioCfg = {};
+          ultimaLocalizacao = null;
+          todosMotoristas.forEach(function (m) {
+            var cfg = dadosDe(m);
+            var loc = cfg.ultimaLocalizacao;
+            if (loc && loc.em && (!ultimaLocalizacao ||
+                String(loc.em) > String(ultimaLocalizacao.em))) {
+              ultimaLocalizacao = loc;
+            }
+          });
+        }
+      }
+      function renderBarraDono() {
+        var barra = el("barra-dono");
+        if (!barra) return;
+        barra.hidden = !ehDono;
+        if (!ehDono) return;
+        var sel = el("sel-motorista");
+        var html = '<option value="todos">🚛 Todos os motoristas (' +
+          todosMotoristas.length + ")</option>";
+        todosMotoristas.forEach(function (m) {
+          html += '<option value="' + esc(m.id) + '">' +
+            esc(rotuloMotorista(m)) + "</option>";
+        });
+        sel.innerHTML = html;
+        var valores = Array.prototype.map.call(sel.options, function (o) { return o.value; });
+        if (valores.indexOf(motoristaSel) === -1) motoristaSel = "todos";
+        sel.value = motoristaSel;
+      }
+      // Resumo de um motorista no mês atual, sem bagunçar a tela atual:
+      // troca os dados globais, calcula e devolve tudo como estava.
+      function resumoDoMotorista(id, periodo) {
+        var guardado = { perfil: perfil, viagens: viagens,
+          abastecimentos: abastecimentos, despesas: despesas,
+          salarioCfg: salarioCfg, ultimaLocalizacao: ultimaLocalizacao,
+          META_VAZIO: META_VAZIO, META_CARREGADO: META_CARREGADO,
+          CAVALARIA: CAVALARIA, cache: cacheInfoPct };
+        var sel = filtrarSelecao(dadosPorMotorista, id, null, todosMotoristas);
+        perfil = sel.perfil; viagens = sel.viagens;
+        abastecimentos = sel.abastecimentos; despesas = sel.despesas;
+        cacheInfoPct = {};
+        aplicarPerfil();
+        var mes = periodo || mesAtual();
+        var s = somar(mes);
+        var info = infoPctDoPeriodo(mes, s);
+        var sal = info.pct === null ? null : salarioDe(s.faturamento, info.pct);
+        var loc = ultimaLocalizacao;
+        perfil = guardado.perfil; viagens = guardado.viagens;
+        abastecimentos = guardado.abastecimentos; despesas = guardado.despesas;
+        salarioCfg = guardado.salarioCfg;
+        ultimaLocalizacao = guardado.ultimaLocalizacao;
+        META_VAZIO = guardado.META_VAZIO;
+        META_CARREGADO = guardado.META_CARREGADO;
+        CAVALARIA = guardado.CAVALARIA;
+        cacheInfoPct = guardado.cache;
+        return { soma: s, info: info, salario: sal, localizacao: loc };
+      }
+      function renderDono() {
+        var caixa = el("dono-conteudo");
+        if (!caixa) return;
+        if (!ehDono) { caixa.innerHTML = ""; return; }
+        var html = '<div class="card"><h3>🏢 Frota inteira — ' +
+          esc(mesBR(mesAtual())) + "</h3>" +
+          '<p class="dica">Um cartão por caminhão, com o mês atual. ' +
+          "Toque num cartão para abrir as páginas só daquele motorista.</p>" +
+          '<div class="grade-frota">';
+        if (!todosMotoristas.length) {
+          html += '<p class="vazio">Nenhum motorista sincronizou ainda.</p>';
+        }
+        todosMotoristas.forEach(function (m) {
+          var r = resumoDoMotorista(m.id), s = r.soma;
+          html += '<button type="button" class="card cartao-caminhao" ' +
+            'data-motorista="' + esc(m.id) + '">' +
+            "<h3>🚛 " + esc(rotuloMotorista(m)) + "</h3>" +
+            '<p class="sub">' + s.n + (s.n === 1 ? " viagem" : " viagens") +
+              " · " + fmt(s.kmTotal, 0) + " km · " + fmt(s.ton, 2) + " t</p>" +
+            '<p class="sub">Faturamento: <b>' + moeda(s.faturamento) + "</b></p>" +
+            '<p class="sub">Média: ' + (s.mediaReal === null
+              ? "falta fechar o ciclo do tanque"
+              : fmt(s.mediaReal, 2) + " km/L" +
+                (s.metaPonderada !== null
+                  ? " (meta " + fmt(s.metaPonderada, 2) + ")" : "")) + "</p>" +
+            '<p class="sub">% do mês: ' + (r.info.pct === null
+              ? "— (falta fechar o ciclo)"
+              : seloPctAlcancada(r.info.pct) +
+                (r.salario ? " · salário " + moeda(r.salario.total) : "")) + "</p>" +
+            '<p class="sub">📍 ' + (r.localizacao && r.localizacao.em
+              ? "Última posição em " + esc(dataHoraBR(r.localizacao.em))
+              : "Sem posição registrada ainda") + "</p>" +
+            "</button>";
+        });
+        html += "</div></div>";
+        caixa.innerHTML = html;
+        caixa.querySelectorAll("[data-motorista]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            motoristaSel = btn.getAttribute("data-motorista");
+            renderBarraDono();
+            aplicarSelecao();
+            renderTudo();
+            window.scrollTo(0, 0);
+          });
         });
       }
       function carregarDados() {
@@ -808,17 +1153,24 @@
         btn.textContent = "Atualizando...";
         mostrarMsg("msg-painel", "Buscando suas viagens...", "");
         return Promise.all([
-          buscar("/rest/v1/viagens?select=id,data,dados&order=data.asc"),
-          buscar("/rest/v1/abastecimentos?select=id,data,dados&order=data.asc"),
-          buscar("/rest/v1/despesas?select=id,data,dados&order=data.asc"),
-          buscar("/rest/v1/motoristas?select=nome,frota,placa,modelo,dados")
+          buscar("/rest/v1/viagens?select=id,motorista_id,data,dados&order=data.asc"),
+          buscar("/rest/v1/abastecimentos?select=id,motorista_id,data,dados&order=data.asc"),
+          buscar("/rest/v1/despesas?select=id,motorista_id,data,dados&order=data.asc"),
+          buscar("/rest/v1/motoristas?select=id,nome,frota,placa,modelo,dados"),
+          perguntarSeDono()
         ]).then(function (resultados) {
-          viagens = normalizar(resultados[0]);
-          abastecimentos = normalizar(resultados[1]);
-          despesas = normalizar(resultados[2]);
-          perfil = resultados[3] && resultados[3].length ? resultados[3][0] : null;
-          aplicarPerfil();
+          todosMotoristas = Array.isArray(resultados[3]) ? resultados[3] : [];
+          // É dono se o servidor confirma (eh_administrador) ou se a trava
+          // de segurança liberou mais de um motorista para este login.
+          ehDono = resultados[4] === true || todosMotoristas.length > 1;
+          if (!ehDono) motoristaSel = "todos";
+          dadosPorMotorista = agruparPorMotorista(todosMotoristas,
+            normalizar(resultados[0]), normalizar(resultados[1]),
+            normalizar(resultados[2]));
+          renderBarraDono();
+          aplicarSelecao();
           renderTudo();
+          carregarRecados();
           mostrarMsg("msg-painel", "", "");
         }).catch(function (erro) {
           if (erro && erro.sessaoVencida) {
@@ -834,6 +1186,7 @@
       function aplicarPerfil() {
         var cfg = perfil ? dadosDe(perfil) : {};
         salarioCfg = cfg.salarioCfg && typeof cfg.salarioCfg === "object" ? cfg.salarioCfg : {};
+        ultimaLocalizacao = cfg.ultimaLocalizacao && typeof cfg.ultimaLocalizacao === "object" ? cfg.ultimaLocalizacao : null;
         var metas = cfg.metasCfg && typeof cfg.metasCfg === "object" ? cfg.metasCfg : null;
         var modelo = (metas && metas.modelo) || (perfil && perfil.modelo) || "";
         var digitos = String(modelo).match(/\d{3}/);
@@ -916,28 +1269,93 @@
         });
         return soma > 0 ? soma : numero(t.litros);
       }
-      function intervalosAbastecimento() {
-        var lista = abastecimentosOrdenados(), intervalos = [];
-        for (var i = 1; i < lista.length; i++) {
-          var ant = lista[i - 1], atual = lista[i];
-          var kmRodado = numero(atual.km) - numero(ant.km), litros = numero(atual.litros);
-          if (kmRodado <= 0 || litros <= 0) continue;
-          intervalos.push({
-            data: atual.data, kmRodado: kmRodado, litros: litros,
-            media: kmRodado / litros, tanqueCheio: atual.tanqueCheio !== false,
-            abastecimento: atual
-          });
-        }
-        return intervalos;
+      /* Consumo pelo óleo CONSUMIDO (v2.7, mesma conta do aplicativo):
+         ciclos de tanque cheio a tanque cheio. Litros do ciclo = soma dos
+         abastecimentos depois do tanque cheio inicial até o próximo tanque
+         cheio, inclusive; km = KM final - KM inicial. Parcial guarda os
+         litros até fechar; óleo no tanque sem rodar não entra. O ciclo cai
+         no mês do fechamento. Abastecimento antigo sem a marca tanqueCheio
+         conta como tanque cheio. Sem tanque cheio anterior, o primeiro
+         fechamento usa o KM inicial da viagem mais antiga anterior a ele. */
+      function kmInicialReferencia(kmFechamento, dataFechamento) {
+        var melhor = null;
+        viagens.forEach(function (t) {
+          var ini = temNum(t.kmIni) ? numero(t.kmIni)
+            : (temNum(t.kmIniVazio) ? numero(t.kmIniVazio) : null);
+          if (ini === null || !(ini > 0) || ini >= kmFechamento) return;
+          if (dataFechamento && t.data && t.data > dataFechamento) return;
+          if (melhor === null || ini < melhor) melhor = ini;
+        });
+        return melhor;
       }
+      function ciclosTanqueCheioUmMotorista() {
+        var lista = abastecimentosOrdenados(), ciclos = [];
+        var inicio = null, litrosGuardados = 0;
+        lista.forEach(function (a) {
+          var cheio = a.tanqueCheio !== false;
+          var litros = numero(a.litros), km = numero(a.km);
+          if (inicio === null) {
+            if (cheio && litros <= 0) { inicio = { km: km }; litrosGuardados = 0; return; }
+            litrosGuardados += litros;
+            if (cheio) {
+              var ref = kmInicialReferencia(km, a.data);
+              if (ref !== null && km > ref && litrosGuardados > 0) {
+                ciclos.push({ data: a.data, kmInicio: ref, kmFim: km,
+                  kmRodado: km - ref, litros: litrosGuardados,
+                  media: (km - ref) / litrosGuardados, tanqueCheio: true,
+                  referenciaViagem: true, abastecimento: a });
+              }
+              inicio = { km: km }; litrosGuardados = 0;
+            }
+            return;
+          }
+          litrosGuardados += litros;
+          if (cheio) {
+            var rodado = km - inicio.km;
+            if (rodado > 0 && litrosGuardados > 0) {
+              ciclos.push({ data: a.data, kmInicio: inicio.km, kmFim: km,
+                kmRodado: rodado, litros: litrosGuardados,
+                media: rodado / litrosGuardados, tanqueCheio: true,
+                abastecimento: a });
+            }
+            inicio = { km: km }; litrosGuardados = 0;
+          }
+        });
+        ciclos.litrosGuardados = litrosGuardados;
+        return ciclos;
+      }
+      // Na soma da frota ("Todos os motoristas"), os ciclos são fechados
+      // POR MOTORISTA e depois somados: misturar abastecimentos de
+      // caminhões diferentes ordenados por KM erra a média/% geral.
+      function ciclosTanqueCheio() {
+        var ids = {};
+        abastecimentos.forEach(function (a) { if (a.motoristaId) ids[a.motoristaId] = true; });
+        var listaIds = Object.keys(ids);
+        if (listaIds.length <= 1) return ciclosTanqueCheioUmMotorista();
+        var abastTodos = abastecimentos, viagensTodas = viagens, todos = [];
+        var guardados = 0;
+        listaIds.forEach(function (id) {
+          abastecimentos = abastTodos.filter(function (a) { return a.motoristaId === id; });
+          viagens = viagensTodas.filter(function (t) { return t.motoristaId === id; });
+          var c = ciclosTanqueCheioUmMotorista();
+          guardados += c.litrosGuardados || 0;
+          todos = todos.concat(c);
+        });
+        abastecimentos = abastTodos; viagens = viagensTodas;
+        todos.litrosGuardados = guardados;
+        return todos;
+      }
+      function intervalosAbastecimento() { return ciclosTanqueCheio(); }
       function mediaPonderadaAbastecimentos(p) {
-        var intervalos = intervalosAbastecimento().filter(function (i) {
-          return i.tanqueCheio && (p === "todos" || mesDe(i.data) === p);
+        var todos = ciclosTanqueCheio();
+        var ciclos = todos.filter(function (i) {
+          return p === "todos" || mesDe(i.data) === p;
         });
         var km = 0, litros = 0;
-        intervalos.forEach(function (i) { km += i.kmRodado; litros += i.litros; });
+        ciclos.forEach(function (i) { km += i.kmRodado; litros += i.litros; });
         return { media: litros > 0 ? km / litros : null, km: km, litros: litros,
-                 intervalos: intervalos.length };
+                 intervalos: ciclos.length, ciclos: ciclos.length,
+                 litrosGuardados: todos.litrosGuardados || 0 };
       }
       function doPeriodo(lista, p) {
         if (p === "todos") return lista.slice();
@@ -960,31 +1378,31 @@
       // Cada 0,10 km/L acima/abaixo da meta muda 1% (meta 2,40: média 2,50 =
       // 11%, 2,60 = 12%, 2,30 = 9%, 2,20 = 8%). Limita de 8% a 13% antes do
       // bônus; o bônus de +1% (a partir de 10%, teto 14%) entra em salarioDe.
-      // Média real = km total do período ÷ litros abastecidos no período.
-      // Meta ponderada conforme km vazio/carregado e metas por cavalaria.
-      // Sem abastecimento no período não há %: avisa, nunca inventa número.
+      // Média real = óleo consumido nos ciclos de tanque cheio fechados no
+      // período (km dos ciclos ÷ litros consumidos). Meta ponderada conforme
+      // km vazio/carregado e metas por cavalaria. Sem ciclo fechado no
+      // período não há %: avisa, nunca inventa número.
       function infoPctDoPeriodo(p, s) {
         if (!s && cacheInfoPct[p]) return cacheInfoPct[p];
         if (!s) s = somar(p);
-        var media = (s.kmTotal > 0 && s.litrosAbastecidos > 0)
-          ? s.kmTotal / s.litrosAbastecidos : null;
+        var media = s.mediaAbastecimentos;
         var manual = pctManualDoPeriodo(p);
         var info;
         if (manual !== null) {
           info = { pct: manual, fonte: "manual", media: media,
-                   meta: s.metaPonderada, km: s.kmTotal, litros: s.litrosAbastecidos };
-        } else if (!(s.litrosAbastecidos > 0)) {
+                   meta: s.metaPonderada, km: s.kmEntreAbastecimentos, litros: s.litrosEntreAbastecimentos };
+        } else if (media === null) {
           info = { pct: null, fonte: null, motivo: "abastecimento", media: null,
-                   meta: s.metaPonderada, km: s.kmTotal, litros: s.litrosAbastecidos };
-        } else if (media === null || s.metaPonderada === null) {
+                   meta: s.metaPonderada, km: s.kmEntreAbastecimentos, litros: s.litrosEntreAbastecimentos };
+        } else if (s.metaPonderada === null) {
           info = { pct: null, fonte: null, motivo: "km", media: media,
-                   meta: s.metaPonderada, km: s.kmTotal, litros: s.litrosAbastecidos };
+                   meta: s.metaPonderada, km: s.kmEntreAbastecimentos, litros: s.litrosEntreAbastecimentos };
         } else {
           var pct = 10 + (media - s.metaPonderada) * 10;
           pct = Math.min(13, Math.max(8, pct));
           pct = Math.round(pct * 100) / 100;
           info = { pct: pct, fonte: "automatica", media: media,
-                   meta: s.metaPonderada, km: s.kmTotal, litros: s.litrosAbastecidos };
+                   meta: s.metaPonderada, km: s.kmEntreAbastecimentos, litros: s.litrosEntreAbastecimentos };
         }
         cacheInfoPct[p] = info;
         return info;
@@ -1028,10 +1446,11 @@
             esc(rotulo) + "</span><br>Sem os km vazio e carregado não dá para calcular " +
             "a meta ponderada e a % automática. Confira as viagens no aplicativo e sincronize.";
         }
-        return '<span class="pct-destaque falta">⚠️ Falta abastecimento em ' +
-          esc(rotulo) + "</span><br>Lance o abastecimento de " + esc(rotulo) +
-          " no aplicativo Anotações de Bordo e sincronize: a % automática e o salário " +
-          "são calculados pela média de consumo (km total ÷ litros abastecidos).";
+        return '<span class="pct-destaque falta">⚠️ Falta fechar o ciclo do tanque em ' +
+          esc(rotulo) + "</span><br>Encha o tanque até a boca, marque a caixinha no " +
+          "aplicativo Anotações de Bordo e sincronize: a % automática e o salário são " +
+          "calculados pelo óleo consumido, de tanque cheio a tanque cheio. O óleo que " +
+          "ainda está no tanque não entra na conta antes de rodar.";
       }
       function salarioDe(faturamento, pct) {
         var bonus = pct >= 10;
@@ -1083,15 +1502,13 @@
         s.kmEntreAbastecimentos = mp.km;
         s.litrosEntreAbastecimentos = mp.litros;
         s.intervalosAbastecimento = mp.intervalos;
-        // Média real do período (a mesma da % automática):
-        // km total do período ÷ litros abastecidos no período.
-        // Sem abastecimento no período, não há média: avisa que falta.
-        if (s.kmTotal > 0 && s.litrosAbastecidos > 0) {
-          s.mediaReal = s.kmTotal / s.litrosAbastecidos;
-          s.fonteMedia = "periodo";
-        } else {
-          s.mediaReal = null; s.fonteMedia = null;
-        }
+        // Média real do período (a mesma da % automática): óleo consumido
+        // nos ciclos de tanque cheio fechados no período. Sem ciclo
+        // fechado, não há média: avisa que falta fechar o ciclo.
+        s.ciclosFechados = mp.ciclos;
+        s.litrosGuardados = mp.litrosGuardados;
+        s.mediaReal = mp.media;
+        s.fonteMedia = mp.media !== null ? "ciclos" : null;
         s.metaPonderada = metaPonderada(s.kmVazio, s.kmCarregado);
         s.reaisPorKm = s.kmTotal > 0 ? s.faturamento / s.kmTotal : null;
         return s;
@@ -1131,11 +1548,13 @@
       }
       function subMedia(s) {
         if (s.mediaReal === null) {
-          return "Falta abastecimento neste período: lance o abastecimento no aplicativo " +
-                 "e sincronize para medir a média e calcular a % automática.";
+          return "Falta fechar um ciclo de tanque cheio neste período: encha o tanque, " +
+                 "marque a caixinha no aplicativo e sincronize para medir a média do " +
+                 "óleo consumido e calcular a % automática.";
         }
-        var base = "KM total do período ÷ litros abastecidos no período (" +
-          fmt(s.kmTotal, 0) + " km ÷ " + fmt(s.litrosAbastecidos, 0) + " L).";
+        var base = "Óleo consumido, de tanque cheio a tanque cheio (" +
+          fmt(s.kmEntreAbastecimentos, 0) + " km ÷ " +
+          fmt(s.litrosEntreAbastecimentos, 0) + " L).";
         if (s.metaPonderada !== null) {
           base += " Meta ponderada: " + fmt(s.metaPonderada, 2) + " km/L — " +
             (s.mediaReal >= s.metaPonderada ? "acima da meta, muito bem!" : "abaixo da meta, atenção ao consumo.");
@@ -1160,16 +1579,24 @@
 
       /* ---------- Início ---------- */
       function renderSaudacao() {
-        el("saudacao").textContent = perfil && perfil.nome
-          ? "Olá, " + perfil.nome + "!" : "Olá!";
+        el("saudacao").textContent = ehDono && motoristaSel === "todos"
+          ? "Olá! 🏢 Frota inteira"
+          : (perfil && perfil.nome ? "Olá, " + perfil.nome + "!" : "Olá!");
         var partes = [];
-        if (perfil) {
-          if (perfil.frota) partes.push("Frota " + perfil.frota);
-          if (perfil.placa) partes.push("Placa " + perfil.placa);
+        if (ehDono && motoristaSel === "todos") {
+          // Frota inteira: nada de frota/placa/cavalaria/meta de um
+          // motorista só — mostra quantos caminhões estão somados.
+          partes.push(todosMotoristas.length +
+            (todosMotoristas.length === 1 ? " motorista" : " motoristas"));
+        } else {
+          if (perfil) {
+            if (perfil.frota) partes.push("Frota " + perfil.frota);
+            if (perfil.placa) partes.push("Placa " + perfil.placa);
+          }
+          if (CAVALARIA) partes.push(CAVALARIA + " cv");
+          partes.push("Meta " + fmt(META_VAZIO, 2) + " km/L vazio · " +
+                      fmt(META_CARREGADO, 2) + " km/L carregado");
         }
-        if (CAVALARIA) partes.push(CAVALARIA + " cv");
-        partes.push("Meta " + fmt(META_VAZIO, 2) + " km/L vazio · " +
-                    fmt(META_CARREGADO, 2) + " km/L carregado");
         var detalhe = el("perfil-detalhe");
         detalhe.textContent = partes.join(" · ");
         detalhe.hidden = partes.length === 0;
@@ -1611,9 +2038,10 @@
         var intervalos = intervalosAbastecimento();
         var lista = abastecimentosOrdenados().slice().reverse();
         var explicacao = mp.media !== null
-          ? "A conta é simples: somamos os <b>" + fmt(mp.km, 0) + " km</b> rodados entre um " +
-            "abastecimento e outro e dividimos pelos <b>" + fmt(mp.litros, 1) + " litros</b> " +
-            "gastos nesses km. " + fmt(mp.km, 0) + " ÷ " + fmt(mp.litros, 1) + " = <b>" +
+          ? "A conta é pelo óleo <b>consumido</b>: somamos os <b>" + fmt(mp.km, 0) + " km</b> " +
+            "rodados de tanque cheio a tanque cheio e dividimos pelos <b>" +
+            fmt(mp.litros, 1) + " litros</b> consumidos nesses km. O óleo que ainda está " +
+            "no tanque não entra. " + fmt(mp.km, 0) + " ÷ " + fmt(mp.litros, 1) + " = <b>" +
             fmt(mp.media, 2) + " km/L</b>." +
             (s.metaPonderada !== null
               ? " A meta ponderada é " + fmt(s.metaPonderada, 2) + " km/L — " +
@@ -1621,13 +2049,13 @@
                   ? '<span class="bom"><b>acima da meta ✅</b></span>'
                   : '<span class="ruim"><b>abaixo da meta ⚠️</b></span>') + "."
               : "")
-          : "Para calcular a média, precisamos de pelo menos <b>dois abastecimentos</b> " +
-            "enchendo o tanque: a média é os km rodados entre um abastecimento e outro, " +
-            "divididos pelos litros que entraram no tanque.";
+          : "Para calcular a média, falta fechar um <b>ciclo de tanque cheio</b>: encha o " +
+            "tanque até a boca e marque a caixinha no aplicativo. A média é os km rodados " +
+            "de tanque cheio a tanque cheio, divididos pelos litros consumidos.";
         var html =
           '<div class="card"><h2>⛽ Diesel</h2>' +
           '<div class="grade" style="margin-bottom:0">' +
-          cartao("⛽ Média ponderada de consumo",
+          cartao("⛽ Média do óleo consumido",
                  mp.media !== null ? fmt(mp.media, 2) + " km/L" : "—", "",
                  mp.media !== null && s.metaPonderada !== null
                    ? (mp.media >= s.metaPonderada ? "verde" : "vermelho") : "") +
@@ -1658,10 +2086,13 @@
                 ? "🏷 " + moeda(preco) + " por litro · custo de <b>" + moeda(litros * preco) + "</b><br>"
                 : "🏷 Preço do litro não lançado<br>") +
               (inter
-                ? "🛣 Rodou <b>" + fmt(inter.kmRodado, 0) + " km</b> desde o abastecimento anterior" +
-                  " · média de <b>" + fmt(inter.media, 2) + " km/L</b>" +
-                  (inter.tanqueCheio ? "" : " (aproximada: tanque não encheu)") + "<br>"
-                : "⛽ Abastecimento de referência: a média começa a contar no próximo.<br>") +
+                ? "🛣 Fechou o ciclo: rodou <b>" + fmt(inter.kmRodado, 0) + " km</b>" +
+                  " · consumiu <b>" + fmt(inter.litros, 1) + " L</b>" +
+                  " · média de <b>" + fmt(inter.media, 2) + " km/L</b><br>"
+                : (a.tanqueCheio === false
+                    ? "⛽ Abastecimento parcial: litros guardados para o próximo fechamento de tanque cheio.<br>"
+                    : "⛽ Tanque cheio: referência do ciclo, a média fecha no próximo enchimento.<br>")) +
+              (a.local ? "📍 " + esc(a.local) + "<br>" : "") +
               (a.obs ? "📝 " + esc(a.obs) : "") +
             "</div></article>";
         }).join("");
@@ -1735,7 +2166,7 @@
                  esc(mesBR(mesResumo)), moeda(sal.total),
                  fmt(sal.efetiva, 2) + "% do faturamento de " + moeda(s.faturamento) +
                  (infoPct.pct === null
-                   ? ". Simulação: falta abastecimento neste mês para calcular a % automática."
+                   ? ". Simulação: falta fechar o ciclo do tanque neste mês para calcular a % automática."
                    : simulando
                      ? ". Simulação: sua " + textoFontePct(infoPct) + " é " +
                        fmt(infoPct.pct, 2) + "%."
@@ -1792,7 +2223,7 @@
                     '<span class="' + (acima === null ? "" : acima ? "bom" : "ruim") + '">' +
                     fmt(s.mediaReal, 2) + " km/L" +
                     (acima === null ? "" : acima ? " ✅" : " ⚠️") + "</span>")
-            : linha("Média de consumo real", "falta abastecimento neste mês")) +
+            : linha("Média de consumo real", "falta fechar o ciclo do tanque neste mês")) +
           (s.metaPonderada !== null
             ? linha("Meta ponderada do mês", fmt(s.metaPonderada, 2) + " km/L")
             : "") +
@@ -1812,12 +2243,14 @@
             : "") +
           linha("Custo do diesel no mês", moeda(s.custoDiesel)) +
           (s.mediaAbastecimentos !== null
-            ? linha("KM entre abastecimentos", fmt(s.kmEntreAbastecimentos, 0) + " km") +
-              linha("Litros gastos nesses km", fmt(s.litrosEntreAbastecimentos, 1) + " L") +
-              linha("<b>MÉDIA ENTRE ABASTECIMENTOS</b> (km ÷ litros)",
+            ? linha("KM dos ciclos fechados (tanque cheio a tanque cheio)",
+                    fmt(s.kmEntreAbastecimentos, 0) + " km") +
+              linha("Litros consumidos nesses km",
+                    fmt(s.litrosEntreAbastecimentos, 1) + " L") +
+              linha("<b>MÉDIA DO ÓLEO CONSUMIDO</b> (km ÷ litros)",
                     fmt(s.mediaAbastecimentos, 2) + " km/L", "grande")
-            : linha("Média entre abastecimentos",
-                    "registre dois abastecimentos enchendo o tanque")) +
+            : linha("Média do óleo consumido",
+                    "falta fechar um ciclo de tanque cheio neste mês")) +
           "</table></div>";
 
         var mats = Object.keys(s.porMaterial).sort(function (a, b) {
@@ -1886,11 +2319,11 @@
               (s.mediaReal !== null
                 ? "<br>Média: <b>" + fmt(s.mediaReal, 2) + " km/L</b>" +
                   (s.metaPonderada !== null ? " (meta " + fmt(s.metaPonderada, 2) + ")" : "")
-                : "<br>Média: falta abastecimento neste mês") +
+                : "<br>Média: falta fechar o ciclo do tanque neste mês") +
               (sal !== null
                 ? "<br>Seu salário do mês: <b>" + moeda(sal.total) + "</b> (" +
                   fmt(sal.efetiva, 2) + "% do faturamento)"
-                : "<br>Seu salário do mês: <b>falta abastecimento para calcular a % automática</b>") +
+                : "<br>Seu salário do mês: <b>falta fechar o ciclo do tanque para calcular a %</b>") +
               '<br><span class="dica">Toque para abrir o Resumo deste mês</span></div></button>';
           }
         }
@@ -2001,9 +2434,400 @@
           .sort(function (a, b) { return b.vezes - a.vezes; })
           .slice(0, 8);
       }
+
+      /* ---------- mapa do Brasil (mesmo desenho do aplicativo) ---------- */
+      var ESTADOS={"AC":{"d":"M1.0,32.5 L3.4,33.7 L9.1,35.0 L13.2,37.3 L18.5,39.7 L18.4,39.8 L17.8,40.2 L17.4,40.7 L16.5,41.0 L15.8,41.6 L15.7,41.9 L15.3,41.7 L14.9,41.8 L14.4,42.6 L13.6,43.0 L13.2,43.0 L13.1,42.7 L11.4,42.5 L10.7,42.6 L10.2,42.5 L9.2,42.9 L8.7,42.5 L8.4,42.7 L8.4,39.5 L8.7,39.4 L8.5,38.8 L8.6,38.9 L8.8,38.5 L8.5,38.5 L7.0,39.9 L4.5,40.0 L4.6,39.5 L4.3,39.3 L4.4,39.0 L4.1,38.7 L3.2,38.4 L2.0,38.4 L2.5,37.9 L2.7,37.3 L2.2,36.6 L1.8,36.3 L1.8,35.9 L1.5,35.9 L1.2,35.6 L0.9,34.7 L0.6,34.4 L0.8,34.1 L0.0,33.5 L0.2,33.2 L0.1,32.9 L0.3,33.0 L0.7,32.8 L0.5,32.3 L1.0,32.5 Z","c":[9.1,39.5]},"AL":{"d":"M96.3,36.9 L97.1,37.0 L97.0,37.3 L95.8,39.1 L94.3,40.7 L94.0,41.3 L93.9,41.1 L93.6,41.1 L93.4,40.7 L93.2,40.7 L92.7,40.4 L92.5,39.9 L90.5,39.0 L89.5,38.4 L89.4,38.2 L89.8,37.8 L90.1,37.7 L90.6,37.0 L90.8,37.3 L91.3,37.2 L91.7,37.6 L91.9,38.0 L92.2,38.0 L92.6,38.4 L92.8,38.0 L93.5,38.2 L93.9,37.9 L94.4,37.8 L94.3,37.6 L94.7,37.4 L94.8,37.1 L95.5,36.9 L95.6,37.1 L96.3,36.9 Z","c":[93.7,38.4]},"AM":{"d":"M16.7,7.9 L16.8,8.3 L17.1,8.4 L17.3,8.7 L17.3,10.2 L17.9,10.1 L19.2,11.3 L19.8,11.3 L20.1,11.2 L20.3,10.8 L21.0,10.6 L21.3,11.0 L21.0,11.4 L21.2,11.6 L21.4,11.4 L21.7,10.8 L22.0,10.9 L22.2,10.2 L22.4,10.4 L22.6,10.1 L22.8,10.0 L23.0,9.8 L23.1,10.1 L24.0,9.3 L24.1,9.3 L24.0,9.6 L24.2,9.7 L24.2,9.4 L24.8,9.0 L24.8,8.2 L25.0,8.1 L25.8,8.0 L26.0,7.7 L26.4,7.6 L26.6,7.4 L26.8,7.6 L27.1,7.5 L27.4,8.0 L27.9,8.0 L28.2,8.2 L28.2,8.8 L28.0,9.1 L28.4,9.5 L28.9,10.7 L28.7,12.0 L28.9,12.3 L28.9,13.1 L29.5,14.2 L29.2,14.7 L29.3,15.1 L29.0,15.3 L28.8,15.1 L28.7,15.4 L29.9,16.3 L30.3,17.1 L30.9,17.2 L31.3,17.5 L31.0,17.1 L31.1,16.2 L31.0,15.8 L31.3,15.1 L31.9,14.8 L32.0,14.7 L32.7,14.8 L33.1,15.4 L33.1,15.6 L33.3,15.7 L33.7,15.7 L33.8,15.4 L34.2,15.3 L34.0,14.7 L34.9,12.6 L37.8,12.6 L37.8,14.2 L38.2,14.5 L38.2,15.1 L38.9,15.7 L38.9,16.1 L39.2,16.4 L39.4,16.4 L39.6,16.6 L40.0,16.3 L40.1,17.1 L41.5,17.9 L42.1,17.9 L42.4,18.4 L43.2,18.7 L43.1,19.1 L43.3,19.2 L43.7,19.0 L44.0,19.1 L44.8,18.7 L44.5,19.2 L44.0,19.4 L43.8,19.8 L44.0,19.9 L39.3,30.6 L38.8,31.2 L38.9,31.8 L39.5,32.4 L39.7,32.9 L39.5,33.2 L39.5,33.7 L39.0,34.2 L39.3,35.0 L39.0,36.0 L38.9,36.5 L39.2,36.6 L39.0,36.7 L31.0,36.8 L30.7,36.5 L30.4,36.6 L30.4,36.9 L30.0,37.0 L29.9,36.8 L29.7,36.8 L29.5,36.2 L29.2,36.3 L29.1,35.7 L28.8,35.6 L28.7,35.7 L28.3,34.9 L27.9,34.6 L25.9,34.6 L25.6,35.5 L25.1,35.5 L25.1,36.0 L25.2,36.2 L25.0,36.2 L24.9,36.6 L24.7,36.6 L24.6,37.2 L22.9,37.3 L22.7,37.4 L22.7,38.0 L22.3,38.5 L22.0,38.5 L21.9,38.0 L21.4,38.2 L21.4,38.6 L21.0,38.4 L20.5,38.9 L20.1,38.4 L19.0,38.4 L19.0,38.7 L18.7,39.0 L18.0,39.5 L13.2,37.3 L9.1,35.0 L3.4,33.7 L0.5,32.3 L0.9,31.4 L2.2,30.7 L2.2,30.4 L1.9,29.7 L1.9,29.4 L2.6,28.4 L2.8,27.1 L3.0,27.0 L3.4,26.8 L4.1,26.2 L4.7,25.9 L5.3,25.4 L6.0,25.3 L6.0,25.4 L6.2,25.2 L6.7,25.2 L6.8,25.0 L7.0,25.1 L7.5,24.9 L7.6,25.0 L8.0,24.5 L8.3,24.5 L8.4,24.3 L8.4,24.5 L8.6,24.4 L8.7,24.5 L8.9,24.4 L9.1,24.5 L9.2,24.4 L9.3,24.8 L9.5,25.0 L9.7,24.7 L9.9,24.9 L10.1,24.8 L11.5,16.4 L11.4,16.0 L10.9,15.3 L11.1,15.0 L11.0,14.7 L9.9,13.8 L9.9,11.8 L10.5,11.8 L10.8,11.5 L11.0,11.7 L11.3,11.4 L11.6,11.7 L12.2,11.6 L12.0,11.4 L12.2,11.0 L11.8,10.5 L10.8,10.5 L10.7,10.3 L10.4,10.4 L10.4,8.7 L11.1,8.6 L11.5,8.7 L14.6,8.7 L14.3,8.5 L14.5,8.1 L14.7,8.0 L15.1,8.5 L15.6,7.9 L16.0,7.9 L16.5,7.3 L16.6,7.5 L16.7,7.9 Z","c":[20.7,20.2]},"AP":{"d":"M57.0,2.6 L57.1,2.8 L57.3,3.0 L57.3,4.3 L57.5,5.2 L57.9,6.3 L57.9,6.7 L58.1,6.8 L58.2,7.6 L58.9,7.5 L59.4,8.5 L60.2,8.8 L60.3,10.2 L59.8,11.5 L59.0,11.7 L58.3,12.8 L57.0,13.6 L55.8,15.4 L55.7,16.2 L55.5,16.4 L55.1,16.5 L55.0,16.3 L54.8,16.6 L54.7,16.4 L53.9,16.1 L54.0,15.7 L53.7,15.6 L53.7,14.9 L53.4,14.9 L53.3,14.1 L52.7,13.7 L52.1,12.3 L52.2,11.5 L51.5,10.9 L51.4,10.0 L51.2,10.1 L51.2,9.8 L50.9,9.8 L50.9,9.6 L50.4,9.6 L50.0,9.3 L49.8,9.4 L49.6,9.0 L49.2,8.7 L48.1,8.6 L48.0,7.8 L48.1,7.5 L47.8,6.9 L48.3,6.8 L48.3,7.1 L48.9,7.4 L49.5,7.5 L50.1,7.4 L50.6,7.0 L50.6,7.2 L51.1,7.3 L51.7,7.1 L51.9,7.3 L51.8,7.5 L52.3,7.4 L52.6,7.5 L53.6,6.6 L53.6,6.3 L54.0,5.6 L54.2,4.9 L54.5,4.5 L55.2,3.2 L55.9,2.5 L56.1,1.5 L56.9,2.2 L57.0,2.6 Z","c":[53.8,7.9]},"BA":{"d":"M86.8,36.2 L86.9,36.5 L87.6,36.8 L88.0,36.8 L88.3,37.3 L88.4,37.3 L88.6,36.9 L88.8,37.0 L88.7,37.2 L88.8,37.3 L89.3,37.4 L89.2,37.7 L89.5,38.4 L90.0,38.7 L89.9,38.9 L90.0,39.1 L89.9,39.2 L90.1,39.5 L90.0,39.8 L90.4,40.0 L90.7,40.9 L90.4,41.1 L90.5,41.8 L90.0,42.0 L89.5,41.9 L89.4,42.4 L89.7,42.7 L89.8,43.1 L90.1,43.2 L90.1,43.7 L90.5,44.0 L91.2,44.1 L91.6,43.8 L90.9,45.3 L89.9,47.0 L89.1,47.9 L88.8,48.0 L88.5,47.8 L88.4,48.1 L87.6,48.8 L87.8,49.2 L87.7,49.5 L87.8,49.7 L87.5,50.0 L87.7,50.5 L87.3,52.5 L87.7,55.1 L87.9,55.6 L87.5,56.7 L87.1,58.0 L87.2,58.4 L87.0,59.1 L87.0,60.2 L87.2,60.5 L86.8,61.0 L86.4,61.2 L86.1,61.6 L85.8,62.3 L84.4,61.3 L84.3,61.1 L84.6,60.9 L84.4,60.6 L83.4,59.7 L83.6,59.4 L83.6,58.8 L83.8,58.4 L84.3,58.4 L84.4,58.1 L84.1,58.1 L84.3,57.5 L84.6,57.5 L84.8,57.1 L84.8,57.2 L85.2,56.8 L85.4,56.3 L85.2,56.0 L84.6,55.8 L84.4,55.5 L84.1,55.5 L83.8,55.3 L83.6,55.5 L83.3,55.1 L83.1,55.2 L83.0,55.1 L82.8,55.2 L82.6,55.1 L82.1,55.4 L81.7,55.3 L81.6,54.7 L80.5,53.6 L79.8,53.8 L79.6,53.6 L79.3,53.7 L78.9,53.5 L77.7,52.6 L77.1,52.4 L76.4,52.6 L76.2,52.8 L75.3,52.4 L75.5,51.6 L74.5,51.3 L73.6,51.6 L72.9,52.0 L72.9,52.2 L72.3,52.7 L72.0,52.7 L71.4,53.2 L71.1,53.2 L70.7,53.6 L70.1,53.7 L69.8,54.0 L69.7,53.8 L69.9,53.8 L70.1,53.2 L69.9,52.9 L70.1,52.1 L70.0,51.8 L70.2,51.6 L69.3,50.9 L69.5,50.7 L69.3,50.5 L69.3,49.8 L69.6,49.6 L69.4,49.5 L69.4,49.1 L69.9,48.7 L69.3,48.9 L69.2,48.8 L69.2,48.3 L69.7,47.8 L69.2,47.9 L69.3,46.9 L69.6,46.6 L69.4,46.6 L69.1,46.2 L69.0,45.4 L69.6,45.1 L69.1,45.0 L69.2,44.4 L69.8,44.4 L68.8,44.0 L68.5,43.4 L68.8,43.2 L69.0,42.7 L69.3,42.4 L69.5,41.7 L70.4,41.2 L70.8,40.7 L70.7,40.4 L71.0,40.3 L71.5,41.2 L71.4,41.7 L71.9,42.2 L72.7,42.5 L73.3,42.0 L73.3,41.8 L73.6,41.7 L73.7,41.7 L74.2,41.5 L74.3,41.7 L74.7,41.7 L74.9,41.1 L75.2,41.1 L75.6,40.2 L75.8,40.2 L75.8,40.0 L75.7,39.8 L75.9,39.6 L75.5,39.4 L75.4,38.8 L76.3,38.0 L76.8,38.5 L77.2,38.3 L77.6,38.4 L77.6,38.7 L78.1,39.0 L78.2,38.7 L78.8,38.6 L79.4,38.1 L80.4,38.0 L80.7,37.4 L81.1,37.2 L81.5,36.6 L82.2,36.5 L82.4,36.9 L82.7,36.9 L83.0,37.6 L83.3,37.8 L83.1,38.5 L83.4,38.6 L84.2,38.3 L84.4,37.5 L84.7,37.6 L85.1,37.5 L85.3,37.1 L85.3,36.9 L85.8,36.8 L85.8,36.4 L86.5,36.1 L86.8,36.2 Z","c":[80.3,48.5]},"CE":{"d":"M85.0,20.9 L86.9,21.9 L88.3,23.1 L88.8,23.2 L90.0,24.7 L90.6,25.1 L91.0,25.7 L91.7,25.9 L91.9,26.2 L90.9,26.5 L90.2,28.0 L89.8,28.5 L89.9,28.6 L89.6,29.2 L89.2,29.6 L88.9,29.6 L88.6,30.1 L88.5,30.4 L88.7,30.4 L88.3,31.2 L88.5,31.4 L88.1,31.8 L88.1,32.0 L88.3,32.1 L88.3,32.5 L88.7,32.8 L88.4,33.5 L87.7,34.0 L87.6,34.3 L87.3,34.3 L87.2,33.9 L86.7,33.8 L86.7,33.4 L85.8,32.8 L84.4,33.2 L84.2,33.0 L83.6,33.0 L84.1,31.5 L83.2,31.1 L83.0,30.2 L82.7,29.4 L82.7,27.1 L82.2,26.8 L81.9,26.3 L82.0,26.1 L81.9,26.0 L82.1,25.8 L81.9,25.5 L82.3,24.5 L82.1,24.3 L82.2,24.1 L81.9,24.1 L82.0,23.8 L81.7,23.5 L81.9,23.2 L81.6,23.1 L81.6,22.8 L81.8,22.6 L81.4,22.3 L81.9,21.6 L81.7,21.1 L83.5,20.9 L83.8,20.8 L85.0,20.9 Z","c":[86.1,27.1]},"ES":{"d":"M83.2,68.9 L82.6,70.1 L82.3,69.9 L81.8,70.0 L80.7,69.7 L80.7,69.0 L80.3,68.7 L80.5,67.9 L80.4,67.7 L80.6,67.2 L81.5,67.2 L81.7,66.5 L82.0,66.4 L82.1,65.8 L82.4,65.5 L82.4,65.3 L82.6,65.3 L82.7,64.8 L82.6,64.4 L82.3,64.1 L82.5,63.9 L81.9,63.6 L81.9,63.5 L82.7,63.5 L82.6,63.2 L82.4,63.0 L82.4,62.6 L82.0,62.5 L82.1,62.2 L82.4,61.8 L82.8,61.6 L83.1,61.7 L82.8,61.3 L83.2,61.4 L83.7,61.0 L84.4,61.3 L85.8,62.2 L85.6,63.6 L85.8,64.8 L85.5,65.7 L85.0,66.0 L84.7,66.5 L84.5,67.2 L84.3,67.4 L83.9,68.4 L83.4,68.9 L83.4,68.8 L83.2,68.9 Z","c":[82.8,66.2]},"GO":{"d":"M59.6,46.4 L59.4,46.8 L59.5,46.8 L59.3,47.1 L59.3,47.6 L60.2,47.9 L61.6,48.7 L61.7,48.2 L62.2,47.4 L62.3,47.7 L62.6,47.9 L62.9,47.5 L63.2,48.0 L63.5,48.2 L63.5,48.8 L63.7,48.3 L63.9,48.8 L64.6,48.4 L64.6,48.8 L64.8,48.6 L65.1,48.8 L65.4,48.8 L65.8,49.2 L65.9,49.0 L65.9,48.3 L66.3,48.5 L66.4,48.8 L67.6,48.3 L68.1,47.9 L68.9,47.9 L69.0,47.5 L69.1,48.0 L69.7,47.8 L69.2,48.3 L69.3,48.9 L69.9,48.7 L69.4,49.1 L69.4,49.5 L69.6,49.6 L69.3,49.8 L69.3,50.5 L69.5,50.7 L69.3,50.9 L70.2,51.6 L70.0,51.8 L70.0,52.8 L69.8,53.2 L69.3,53.1 L69.2,52.8 L68.7,52.5 L68.6,52.8 L68.7,53.5 L68.4,53.6 L67.9,53.4 L67.7,53.5 L67.8,53.6 L67.6,53.9 L67.9,54.2 L67.6,54.8 L67.9,55.0 L68.0,55.7 L67.3,55.9 L67.1,55.8 L66.7,56.1 L66.6,55.7 L66.7,54.9 L66.5,54.7 L64.5,54.7 L64.3,56.1 L66.7,56.2 L66.4,57.3 L66.9,57.8 L67.2,58.6 L66.6,59.1 L66.4,59.6 L66.2,59.6 L66.1,59.9 L66.3,60.1 L66.7,60.1 L66.8,60.3 L66.6,60.9 L66.8,61.5 L66.1,61.9 L65.9,62.2 L65.1,62.7 L64.3,62.2 L64.2,62.4 L63.6,62.2 L63.0,62.3 L62.7,62.1 L62.3,62.4 L62.0,62.4 L61.6,63.0 L61.2,62.6 L60.5,63.0 L60.0,62.9 L59.8,63.1 L59.2,63.2 L58.7,63.8 L58.7,64.3 L58.3,64.4 L58.0,64.8 L57.8,65.1 L57.9,65.3 L57.3,64.8 L56.5,64.4 L55.9,64.4 L55.2,63.9 L54.8,63.9 L54.5,63.6 L54.2,63.5 L53.9,63.2 L52.7,63.0 L52.6,62.8 L53.1,62.3 L52.2,62.2 L52.1,61.6 L52.3,61.3 L51.9,60.6 L51.9,60.1 L52.0,59.5 L52.4,58.9 L52.5,58.3 L53.0,58.0 L53.2,57.6 L53.4,57.4 L53.3,56.8 L53.6,56.7 L53.7,56.4 L54.2,56.2 L54.4,55.7 L55.3,55.5 L55.6,55.1 L55.6,54.8 L55.8,54.6 L55.9,53.8 L56.2,53.5 L56.7,53.3 L56.9,53.4 L57.3,53.1 L57.6,52.1 L57.6,51.4 L57.7,51.0 L57.9,50.9 L57.8,50.0 L58.5,48.8 L58.5,48.2 L58.7,47.9 L58.8,47.2 L59.1,46.8 L59.6,46.4 Z","c":[62.2,55.4]},"MA":{"d":"M67.4,37.3 L67.7,36.9 L67.7,36.3 L68.0,35.7 L68.6,35.5 L68.8,34.8 L68.5,34.4 L67.4,34.8 L66.2,33.2 L66.0,33.2 L66.3,33.0 L66.3,32.8 L65.9,32.8 L65.6,32.5 L66.2,31.9 L66.6,30.1 L66.3,28.1 L65.4,27.7 L65.3,27.4 L64.6,27.4 L64.1,27.1 L63.7,27.2 L63.5,27.6 L63.1,27.6 L65.5,25.6 L65.8,25.6 L66.0,25.5 L66.6,24.7 L66.7,24.1 L67.3,23.6 L67.4,22.8 L68.3,21.6 L68.3,21.0 L68.6,20.9 L68.3,20.5 L69.0,20.1 L68.9,19.3 L69.3,19.1 L69.5,18.2 L69.2,18.0 L69.6,17.8 L69.6,17.3 L69.7,16.9 L69.6,16.6 L70.1,16.1 L70.1,16.6 L70.4,16.1 L70.2,16.5 L70.3,16.4 L70.2,16.6 L70.4,16.6 L70.4,16.8 L70.5,16.4 L70.4,16.8 L70.5,16.7 L70.7,16.4 L70.8,16.4 L70.6,16.6 L70.8,16.7 L70.7,16.9 L70.8,16.9 L70.7,17.1 L71.1,16.7 L71.0,16.8 L71.2,16.7 L71.1,16.9 L71.2,16.8 L71.2,17.1 L71.5,16.8 L71.3,17.2 L71.4,17.4 L71.4,17.2 L71.5,17.1 L71.5,17.3 L71.7,16.8 L71.8,17.1 L71.5,17.3 L71.6,17.3 L71.6,17.5 L71.8,17.3 L71.6,18.0 L71.7,17.6 L71.9,17.7 L72.1,17.2 L72.2,17.4 L72.2,17.0 L72.3,17.4 L72.6,17.3 L72.6,17.4 L73.0,17.1 L72.8,17.6 L72.9,17.5 L73.0,17.8 L73.0,17.6 L73.1,17.7 L73.3,17.5 L73.2,17.6 L73.3,17.5 L73.4,17.7 L73.0,17.8 L73.0,18.0 L73.3,18.0 L73.0,18.2 L73.4,18.0 L73.4,18.1 L73.4,17.9 L73.5,18.0 L73.4,18.3 L73.6,18.1 L73.6,18.3 L73.7,18.2 L73.5,18.4 L73.7,18.4 L73.8,18.5 L73.8,19.0 L74.0,19.2 L74.1,19.6 L74.0,19.8 L74.2,20.0 L74.9,19.7 L74.9,19.9 L74.7,19.9 L75.1,20.0 L75.0,20.2 L75.4,19.7 L75.6,19.7 L75.7,19.4 L76.0,19.3 L76.3,19.7 L76.6,19.5 L77.0,19.7 L78.8,20.6 L79.4,20.4 L79.9,20.5 L79.9,20.7 L80.4,20.6 L80.3,21.0 L80.5,21.2 L80.2,21.8 L79.7,22.0 L79.5,22.5 L78.8,22.5 L78.3,23.1 L78.2,23.8 L77.5,24.6 L77.6,25.0 L77.9,25.3 L77.6,26.1 L78.0,27.2 L77.9,27.6 L77.3,28.4 L77.3,29.5 L77.9,30.2 L77.7,31.1 L77.5,31.3 L76.5,31.6 L75.7,31.2 L74.9,31.4 L74.2,32.3 L73.6,32.6 L73.3,33.1 L73.0,33.0 L72.7,33.3 L71.7,33.5 L71.4,33.8 L70.6,36.3 L70.0,37.1 L70.3,38.2 L70.5,38.6 L70.1,40.7 L70.0,40.7 L69.9,40.5 L69.1,40.4 L68.9,40.1 L68.8,39.5 L68.4,39.3 L68.7,38.8 L68.6,38.6 L68.3,38.4 L68.1,38.4 L67.7,37.5 L67.3,37.5 L67.4,37.3 Z M72.6,16.9 L72.6,16.7 L72.9,16.9 L72.5,17.1 L72.4,16.9 L72.6,16.9 Z M70.8,16.8 L71.0,16.3 L70.9,16.9 L70.8,17.0 L70.8,16.8 Z M73.0,17.4 L73.1,17.3 L73.0,17.4 Z M73.1,17.4 L73.1,17.2 L73.1,17.4 Z M70.8,16.5 L70.8,16.7 L70.8,16.5 Z M71.1,16.5 L71.0,16.7 L71.1,16.5 Z M73.5,18.1 L73.6,18.1 L73.5,18.1 Z M73.2,17.5 L73.1,17.6 L73.2,17.5 Z M70.5,16.3 L70.5,16.4 L70.5,16.3 Z M70.5,16.5 L70.5,16.6 L70.5,16.5 Z M71.1,16.9 L71.2,16.8 L71.1,16.9 Z M72.3,17.1 L72.3,17.0 L72.3,17.1 Z M72.4,17.0 L72.4,16.9 L72.4,17.0 Z M70.8,16.8 L70.8,16.8 L70.8,16.8 Z M73.8,18.9 L73.8,19.0 L73.8,18.9 Z M71.5,17.1 L71.5,17.1 L71.5,17.1 Z M72.3,17.2 L72.3,17.1 L72.3,17.2 Z M73.2,17.8 L73.2,17.8 L73.2,17.8 Z M73.9,18.7 L73.9,18.7 L73.9,18.7 Z M73.4,18.2 L73.4,18.1 L73.4,18.2 Z M72.3,17.2 L72.3,17.1 L72.3,17.2 Z M71.2,17.1 L71.2,17.0 L71.2,17.1 Z M72.5,17.1 L72.5,17.1 L72.5,17.1 Z M73.5,18.2 L73.5,18.2 L73.5,18.2 Z M70.9,16.8 L70.9,16.9 L70.9,16.8 Z M71.1,16.7 L71.1,16.7 L71.1,16.7 Z M78.1,20.1 L78.1,20.2 L78.1,20.1 Z M70.9,16.8 L70.9,16.8 L70.9,16.8 Z M70.9,16.7 L70.9,16.7 L70.9,16.7 Z M75.0,19.7 L75.0,19.8 L75.0,19.7 Z","c":[71.6,24.1]},"MG":{"d":"M74.5,51.3 L75.5,51.6 L75.3,52.4 L76.2,52.8 L76.4,52.6 L77.1,52.4 L77.7,52.6 L78.9,53.5 L79.3,53.7 L79.6,53.6 L79.8,53.8 L80.5,53.6 L81.6,54.7 L81.7,55.3 L82.1,55.4 L82.6,55.1 L82.8,55.2 L83.0,55.1 L83.1,55.2 L83.2,55.1 L83.6,55.5 L83.8,55.3 L84.1,55.5 L84.4,55.5 L84.6,55.8 L85.2,56.0 L85.4,56.3 L85.2,56.8 L84.8,57.2 L84.8,57.1 L84.6,57.5 L84.3,57.5 L84.1,58.1 L84.4,58.1 L84.3,58.4 L83.8,58.3 L83.6,58.8 L83.6,59.4 L83.4,59.7 L84.4,60.6 L84.6,60.9 L84.3,61.1 L84.4,61.3 L83.7,61.0 L83.2,61.4 L82.8,61.3 L83.1,61.7 L82.8,61.6 L82.4,61.8 L82.1,62.2 L82.0,62.5 L82.4,62.6 L82.4,63.0 L82.6,63.2 L82.7,63.5 L81.9,63.5 L81.9,63.6 L82.5,63.9 L82.3,64.1 L82.7,64.5 L82.6,65.2 L82.4,65.3 L82.4,65.5 L82.1,65.8 L82.0,66.4 L81.7,66.5 L81.5,67.2 L80.6,67.2 L80.4,67.5 L80.5,67.8 L80.4,68.3 L80.5,68.4 L80.1,69.2 L79.6,69.3 L79.8,69.4 L79.5,69.8 L79.3,70.6 L79.4,70.6 L79.1,71.0 L79.3,71.2 L77.3,72.2 L77.2,72.3 L77.2,72.1 L76.9,72.0 L76.1,72.2 L75.6,72.2 L74.4,72.7 L73.9,72.7 L73.4,73.0 L72.3,73.3 L71.5,73.7 L71.3,73.6 L70.8,73.7 L70.8,73.5 L70.7,73.5 L70.8,73.7 L70.5,73.9 L70.7,73.9 L70.7,74.2 L70.5,74.3 L70.3,74.3 L70.2,74.2 L69.7,74.5 L69.6,74.3 L69.1,74.4 L69.0,74.3 L69.2,74.0 L68.8,73.9 L69.0,73.8 L69.0,73.4 L68.3,73.1 L68.2,72.8 L68.5,72.4 L68.2,72.2 L68.5,72.0 L68.3,71.6 L68.4,71.1 L68.7,71.0 L68.7,70.6 L68.3,70.3 L67.5,70.5 L67.1,69.3 L66.9,69.0 L67.3,68.4 L67.1,68.1 L66.8,67.9 L66.9,67.1 L66.4,66.8 L66.3,66.6 L65.9,66.8 L65.7,66.6 L65.4,66.6 L65.3,67.0 L65.1,66.8 L64.7,67.0 L64.4,66.7 L64.4,67.0 L62.9,67.1 L62.8,67.8 L62.6,67.7 L62.5,67.1 L62.3,67.1 L62.2,67.4 L62.0,67.5 L61.7,66.9 L61.9,66.6 L61.4,66.6 L61.1,66.4 L60.3,66.5 L59.1,66.3 L58.8,66.1 L57.5,66.9 L57.4,65.9 L57.5,65.6 L57.7,65.5 L57.6,65.3 L57.9,65.3 L57.8,65.1 L58.0,64.8 L58.3,64.4 L58.7,64.3 L58.7,63.8 L59.2,63.2 L59.8,63.1 L60.0,62.9 L60.5,63.0 L61.2,62.6 L61.6,63.0 L62.0,62.4 L62.3,62.4 L62.7,62.1 L63.0,62.3 L63.6,62.2 L64.2,62.4 L64.3,62.2 L65.1,62.7 L65.9,62.2 L66.1,61.9 L66.8,61.5 L66.6,60.9 L66.8,60.3 L66.7,60.1 L66.3,60.1 L66.2,59.7 L67.2,58.6 L66.9,57.8 L66.4,57.3 L66.7,56.6 L66.7,56.0 L67.1,55.8 L67.3,55.9 L68.0,55.7 L67.9,55.0 L67.6,54.8 L67.9,54.2 L67.6,53.9 L67.7,53.5 L68.7,53.5 L68.6,52.8 L68.8,52.5 L69.2,52.8 L69.3,53.1 L70.0,53.1 L70.1,53.4 L69.7,53.8 L69.9,54.0 L70.1,53.7 L70.7,53.6 L71.1,53.2 L71.4,53.2 L72.0,52.7 L72.3,52.7 L72.9,52.2 L72.9,52.0 L73.6,51.6 L74.5,51.3 Z","c":[72.9,62.5]},"MS":{"d":"M50.3,61.1 L50.8,61.4 L51.0,61.3 L51.3,61.4 L51.4,61.3 L52.3,61.4 L52.1,61.6 L52.3,62.2 L52.6,62.1 L53.1,62.3 L52.6,62.8 L52.7,63.0 L53.1,63.2 L53.7,63.1 L55.0,64.0 L57.4,64.9 L57.7,65.5 L57.4,65.9 L57.5,66.9 L57.3,67.3 L56.6,67.6 L56.0,68.4 L56.0,69.2 L55.3,69.7 L55.3,70.3 L55.1,70.7 L54.8,70.7 L54.8,71.2 L54.0,72.4 L52.5,73.3 L52.0,73.9 L51.0,74.5 L50.7,75.5 L50.0,75.9 L49.7,77.3 L49.3,77.5 L48.9,77.1 L48.3,76.8 L47.7,77.2 L46.6,77.3 L46.4,77.2 L46.4,76.6 L46.2,76.3 L46.2,75.2 L46.0,75.1 L45.8,74.3 L46.0,73.7 L45.4,72.8 L44.5,72.7 L44.1,72.5 L44.0,72.2 L43.7,72.3 L43.4,72.7 L43.2,72.6 L42.9,72.8 L42.5,72.6 L41.6,72.6 L41.1,72.5 L41.0,72.3 L40.5,72.4 L40.0,72.2 L40.2,71.7 L40.1,71.6 L40.2,71.4 L40.1,71.3 L40.3,71.2 L40.1,70.7 L40.4,70.2 L40.2,70.1 L40.4,69.9 L40.5,69.2 L40.2,69.1 L40.4,68.9 L40.1,68.8 L40.3,68.6 L40.2,68.4 L40.0,68.5 L40.0,67.8 L39.8,67.7 L39.8,67.3 L39.6,67.4 L39.7,67.2 L39.6,67.1 L40.4,66.6 L39.7,66.0 L40.5,64.1 L40.8,64.0 L40.6,63.7 L41.1,62.0 L41.4,61.9 L41.1,61.7 L40.5,60.2 L40.7,60.1 L40.8,60.6 L41.4,61.1 L41.6,60.9 L42.4,60.6 L43.2,59.5 L43.7,59.4 L43.9,59.5 L44.7,59.1 L45.2,59.4 L45.9,59.6 L46.2,59.9 L47.2,60.4 L47.8,60.3 L48.5,59.9 L48.8,60.0 L49.2,60.4 L49.8,60.3 L49.9,60.0 L50.7,59.3 L50.7,60.4 L50.3,60.7 L50.1,61.0 L50.3,61.1 Z","c":[46.6,67.5]},"MT":{"d":"M34.1,48.8 L34.3,48.2 L34.8,47.7 L34.8,47.0 L35.4,46.6 L35.6,46.2 L35.3,46.0 L35.0,45.1 L34.7,44.9 L34.7,44.2 L35.2,43.7 L35.1,43.0 L34.2,42.8 L34.1,43.0 L33.9,42.6 L31.1,42.6 L31.3,42.1 L31.3,41.1 L31.0,40.4 L31.2,39.6 L31.1,39.2 L31.3,39.0 L30.9,38.0 L31.2,38.0 L31.1,37.6 L31.3,37.1 L31.0,36.8 L39.0,36.8 L39.2,36.6 L38.9,36.5 L39.3,35.0 L39.0,34.2 L39.5,33.7 L39.5,33.2 L39.7,32.9 L40.1,33.4 L40.4,34.6 L40.9,35.2 L40.8,35.8 L41.0,36.7 L41.4,36.8 L41.5,37.0 L42.0,37.1 L42.4,37.6 L42.4,37.8 L43.0,38.0 L43.1,38.4 L43.3,38.3 L59.4,39.6 L59.0,40.4 L59.0,40.9 L58.5,41.8 L58.5,42.8 L58.2,43.8 L58.2,44.1 L58.4,44.3 L58.2,44.6 L58.4,45.0 L58.3,45.9 L58.5,46.5 L58.2,47.0 L58.4,47.5 L58.7,47.7 L58.5,48.2 L58.5,48.8 L57.8,50.0 L57.9,50.9 L57.7,51.0 L57.6,51.4 L57.6,52.1 L57.3,53.1 L56.9,53.4 L56.7,53.3 L56.2,53.5 L55.9,53.8 L55.8,54.6 L55.6,54.8 L55.6,55.1 L55.3,55.5 L54.4,55.7 L54.2,56.2 L53.7,56.4 L53.6,56.7 L53.3,56.8 L53.3,57.1 L53.5,57.2 L53.4,57.5 L53.2,57.6 L53.0,58.0 L52.5,58.3 L52.4,58.9 L52.0,59.5 L51.9,60.5 L52.3,61.4 L51.4,61.3 L51.3,61.4 L51.0,61.3 L50.8,61.4 L50.1,61.1 L50.4,60.5 L50.7,60.4 L50.7,59.3 L49.9,60.0 L49.8,60.3 L49.2,60.4 L48.8,60.0 L48.5,59.9 L47.8,60.3 L47.2,60.4 L46.2,59.9 L45.9,59.6 L45.2,59.4 L44.7,59.1 L43.9,59.5 L43.7,59.4 L43.2,59.5 L42.4,60.6 L41.6,60.9 L41.4,61.1 L40.8,60.6 L40.7,60.1 L40.6,60.2 L40.3,59.9 L39.9,60.0 L39.0,59.2 L38.8,57.9 L39.2,57.3 L39.2,56.7 L38.9,56.9 L34.6,56.7 L34.4,54.6 L33.6,53.6 L34.4,53.6 L34.3,52.3 L33.8,51.2 L34.0,50.6 L33.8,50.3 L33.8,50.1 L33.2,49.8 L33.4,49.5 L34.0,49.2 L34.1,48.8 Z","c":[43.7,51.9]},"PA":{"d":"M67.6,15.3 L67.6,15.6 L67.9,15.3 L67.9,15.6 L68.0,15.5 L68.0,15.7 L68.1,15.5 L68.1,15.8 L68.4,15.4 L68.3,15.9 L68.5,15.9 L68.6,15.7 L68.7,15.9 L68.7,15.7 L68.9,15.6 L68.8,15.9 L68.8,16.1 L69.0,16.1 L68.9,16.2 L69.0,16.0 L69.2,16.2 L69.3,15.8 L69.5,15.7 L69.3,16.5 L69.6,16.0 L69.6,16.4 L69.8,16.0 L69.6,16.7 L69.7,16.9 L69.6,17.3 L69.6,17.8 L69.2,18.0 L69.5,18.2 L69.3,19.1 L68.9,19.3 L69.0,20.1 L68.3,20.5 L68.6,20.9 L68.3,21.0 L68.3,21.6 L67.4,22.8 L67.3,23.6 L66.7,24.1 L66.6,24.7 L66.0,25.4 L65.8,25.6 L65.5,25.6 L63.1,27.6 L63.5,27.8 L64.0,27.7 L64.2,28.1 L64.7,28.3 L64.6,28.6 L64.3,28.7 L64.4,29.2 L64.2,29.3 L64.3,29.6 L63.9,29.8 L64.0,30.3 L63.8,30.3 L63.5,30.5 L63.3,31.1 L62.5,31.4 L62.0,31.8 L62.0,32.6 L61.5,33.4 L61.7,33.8 L62.1,34.1 L62.0,35.2 L61.0,36.9 L60.6,37.1 L59.9,38.1 L59.4,39.6 L43.3,38.3 L43.1,38.4 L43.0,38.0 L42.4,37.8 L42.4,37.6 L42.0,37.1 L41.5,37.0 L41.4,36.8 L41.0,36.7 L40.8,35.8 L40.9,35.2 L40.4,34.6 L40.3,33.8 L39.6,32.8 L39.5,32.4 L38.9,31.8 L38.8,31.2 L39.3,30.6 L44.0,19.9 L43.8,19.8 L44.0,19.4 L44.5,19.2 L44.8,18.7 L44.0,19.1 L43.7,19.0 L43.3,19.2 L43.1,19.1 L43.2,18.7 L42.4,18.4 L42.1,17.9 L41.5,17.9 L40.1,17.1 L40.0,16.3 L39.6,16.6 L38.9,16.1 L38.9,15.7 L38.2,15.1 L38.2,14.5 L37.8,14.2 L37.8,10.1 L37.9,10.2 L38.2,9.9 L38.8,10.0 L38.9,9.7 L38.7,9.4 L39.0,9.4 L39.2,9.1 L40.0,9.3 L40.0,8.9 L40.6,8.7 L41.2,8.8 L41.4,8.2 L41.7,8.0 L41.9,8.2 L42.3,7.9 L42.5,8.2 L42.7,8.2 L43.0,8.4 L43.2,8.2 L43.9,8.1 L45.1,8.4 L45.2,7.9 L44.7,7.3 L44.8,7.0 L44.9,7.1 L45.1,6.6 L45.7,6.9 L46.5,6.9 L46.7,6.6 L47.6,6.4 L48.1,7.5 L48.0,7.8 L48.1,8.6 L49.2,8.7 L49.6,9.0 L49.8,9.4 L50.0,9.3 L50.4,9.6 L50.9,9.6 L50.9,9.8 L51.2,9.8 L51.2,10.1 L51.4,10.0 L51.5,10.9 L52.2,11.5 L52.1,12.3 L52.7,13.7 L53.3,14.1 L53.4,14.9 L53.7,14.9 L53.7,15.6 L54.0,15.7 L53.9,16.1 L54.7,16.4 L54.8,16.6 L55.0,16.3 L55.1,16.5 L55.5,16.4 L55.7,16.2 L55.8,15.4 L57.0,13.6 L58.3,12.8 L58.9,11.7 L59.6,11.5 L59.8,11.5 L59.9,11.8 L59.8,12.4 L60.8,12.4 L61.5,13.3 L62.7,13.9 L64.0,14.0 L64.0,14.3 L63.8,14.7 L65.0,15.2 L65.3,14.8 L65.4,15.1 L65.5,14.8 L65.6,15.0 L65.7,14.8 L65.9,15.2 L66.1,14.9 L66.1,14.9 L66.3,15.4 L66.4,14.9 L66.4,15.1 L66.7,14.9 L67.0,15.0 L66.9,15.2 L67.1,15.1 L67.1,15.4 L67.3,15.1 L67.4,15.5 L67.4,15.3 L67.6,15.3 Z M69.0,15.9 L68.9,16.0 L69.0,15.9 Z M69.8,16.2 L69.8,16.3 L69.8,16.2 Z M67.4,15.2 L67.5,15.2 L67.4,15.2 Z M69.1,16.0 L69.0,16.0 L69.1,16.0 Z M65.4,15.1 L65.4,15.1 L65.4,15.1 Z M68.9,16.0 L68.9,16.0 L68.9,16.0 Z M69.2,15.9 L69.2,15.9 L69.2,15.9 Z","c":[55.0,15.9]},"PB":{"d":"M91.9,29.4 L92.1,29.7 L91.6,30.3 L91.5,30.7 L91.3,30.8 L91.3,31.2 L91.8,31.2 L91.9,31.5 L92.5,31.2 L92.6,31.4 L92.9,31.3 L93.2,31.6 L93.1,31.8 L93.2,32.0 L93.7,31.5 L93.6,31.2 L93.7,30.9 L93.9,31.0 L93.7,30.5 L94.0,30.1 L94.3,30.2 L94.4,30.5 L94.8,30.4 L95.1,30.6 L95.9,30.5 L97.1,30.8 L97.6,30.6 L98.0,32.4 L97.9,33.5 L97.6,33.4 L97.3,33.1 L96.9,33.0 L96.4,33.3 L96.3,33.2 L96.2,33.7 L95.0,34.2 L94.5,34.0 L94.3,34.2 L93.9,34.2 L93.9,34.4 L93.5,34.5 L93.4,35.0 L92.5,35.5 L92.1,35.1 L92.0,34.6 L91.6,34.6 L92.1,34.1 L92.1,33.6 L92.5,33.3 L92.4,33.0 L91.9,32.7 L91.3,33.0 L91.2,33.3 L90.7,33.5 L90.7,33.8 L90.4,33.7 L90.1,34.1 L89.9,34.0 L89.8,34.2 L89.6,34.1 L89.3,34.2 L89.1,33.8 L88.5,34.0 L88.2,33.6 L88.7,32.8 L88.3,32.5 L88.3,32.1 L88.1,32.0 L88.1,31.8 L88.5,31.4 L88.3,31.2 L88.7,30.4 L88.5,30.4 L88.9,30.2 L88.8,30.4 L89.7,30.7 L90.6,30.1 L90.6,29.8 L91.9,29.4 Z M97.8,32.0 L97.9,32.0 L97.8,32.0 Z","c":[92.6,32.3]},"PE":{"d":"M92.1,32.8 L92.4,33.0 L92.5,33.3 L92.1,33.6 L92.1,34.1 L91.6,34.6 L92.0,34.6 L92.1,35.1 L92.5,35.5 L93.4,35.0 L93.5,34.5 L93.9,34.4 L93.9,34.2 L94.3,34.2 L94.5,34.0 L95.0,34.2 L96.2,33.7 L96.3,33.2 L96.4,33.3 L96.9,33.0 L97.3,33.1 L97.6,33.4 L97.9,33.4 L97.9,34.7 L97.1,37.1 L96.3,36.8 L95.6,37.1 L95.5,36.9 L95.3,36.9 L94.7,37.2 L94.7,37.4 L94.3,37.6 L94.4,37.8 L93.9,37.9 L93.5,38.2 L92.8,38.0 L92.6,38.4 L92.2,38.0 L91.9,38.0 L91.7,37.6 L91.3,37.2 L90.8,37.3 L90.6,37.0 L90.1,37.7 L89.8,37.8 L89.4,38.2 L89.2,37.7 L89.3,37.4 L88.8,37.3 L88.8,36.9 L88.6,36.9 L88.4,37.3 L88.0,36.8 L86.9,36.6 L86.8,36.2 L86.5,36.1 L85.8,36.4 L85.8,36.8 L85.3,36.9 L85.3,37.1 L85.1,37.5 L84.7,37.6 L84.4,37.5 L84.2,38.3 L83.4,38.6 L83.1,38.5 L83.3,37.8 L83.0,37.5 L82.7,36.9 L82.4,36.9 L82.2,36.5 L81.6,36.6 L82.0,36.4 L82.5,35.7 L82.7,35.9 L82.8,35.6 L82.9,35.7 L83.0,35.3 L83.5,35.0 L83.6,34.2 L83.3,34.0 L83.4,33.6 L83.2,33.3 L83.6,33.0 L84.2,33.0 L84.4,33.2 L85.8,32.8 L86.7,33.4 L86.7,33.8 L87.2,33.9 L87.3,34.3 L87.6,34.3 L87.7,34.0 L88.2,33.7 L88.5,34.0 L89.1,33.8 L89.3,34.2 L89.6,34.1 L89.8,34.2 L89.9,34.0 L90.1,34.1 L90.4,33.7 L90.7,33.8 L90.7,33.5 L91.2,33.3 L91.3,33.0 L91.8,32.7 L92.1,32.8 Z M104.0,23.6 L103.8,23.7 L104.0,23.6 Z","c":[90.8,35.3]},"PI":{"d":"M80.7,20.8 L81.0,21.1 L81.7,21.1 L81.9,21.3 L81.4,22.3 L81.8,22.6 L81.6,22.8 L81.6,23.1 L81.9,23.2 L81.7,23.5 L82.0,23.8 L81.9,24.1 L82.2,24.1 L82.1,24.3 L82.3,24.5 L81.9,25.5 L82.1,25.8 L81.9,26.0 L82.0,26.1 L81.9,26.3 L82.2,26.8 L82.7,27.1 L82.7,29.4 L83.0,30.2 L83.2,31.1 L84.1,31.5 L83.6,33.0 L83.2,33.3 L83.4,33.6 L83.3,34.0 L83.6,34.2 L83.5,35.0 L83.0,35.3 L82.7,35.9 L82.5,35.7 L82.0,36.4 L81.5,36.6 L81.1,37.2 L80.7,37.4 L80.4,38.0 L79.4,38.1 L78.8,38.6 L78.2,38.7 L78.1,39.0 L77.6,38.7 L77.6,38.4 L77.2,38.3 L76.8,38.5 L76.3,38.0 L75.4,38.8 L75.5,39.4 L75.9,39.6 L75.7,39.8 L75.8,40.0 L75.8,40.2 L75.6,40.2 L75.2,41.1 L74.9,41.1 L74.7,41.7 L74.3,41.7 L74.2,41.5 L73.7,41.7 L73.6,41.7 L73.3,41.8 L73.3,42.0 L72.7,42.5 L71.9,42.2 L71.4,41.7 L71.5,41.2 L71.1,40.3 L70.7,40.4 L70.5,40.7 L70.1,40.6 L70.3,40.3 L70.4,38.8 L70.5,38.6 L70.3,38.2 L70.0,37.1 L70.6,36.3 L70.7,35.8 L71.0,35.1 L71.3,34.0 L71.7,33.5 L72.7,33.3 L73.0,33.0 L73.3,33.1 L73.6,32.6 L74.2,32.3 L74.9,31.4 L75.7,31.2 L76.5,31.6 L77.5,31.3 L77.7,31.1 L77.9,30.2 L77.3,29.5 L77.3,28.4 L77.9,27.6 L78.0,27.2 L77.6,26.1 L77.9,25.3 L77.6,25.0 L77.5,24.6 L78.2,23.8 L78.3,23.1 L78.8,22.5 L79.5,22.5 L79.8,22.1 L79.7,22.1 L80.0,22.0 L80.4,21.4 L80.4,20.7 L80.5,20.6 L80.7,20.8 Z","c":[77.2,32.3]},"PR":{"d":"M54.8,73.4 L56.1,73.9 L56.8,73.8 L57.1,74.0 L57.8,74.1 L58.1,74.6 L58.3,74.4 L59.5,74.5 L60.0,74.4 L60.2,74.8 L60.7,75.0 L61.1,75.8 L60.9,76.0 L61.1,76.5 L61.0,76.9 L61.7,77.7 L61.6,77.9 L61.8,78.2 L62.0,78.3 L61.7,78.8 L61.7,79.1 L63.5,79.1 L63.8,79.3 L63.5,80.0 L63.6,80.2 L64.0,79.9 L64.2,80.2 L64.4,79.9 L64.6,80.4 L64.5,80.5 L64.9,80.6 L63.9,81.7 L63.5,82.6 L62.1,82.7 L61.1,83.3 L60.1,82.7 L60.1,82.8 L60.0,82.7 L59.7,82.8 L59.6,82.7 L59.5,82.9 L59.4,82.7 L59.2,83.0 L58.6,82.7 L58.6,82.8 L58.4,82.8 L58.2,83.3 L57.8,83.4 L57.7,83.3 L57.6,83.4 L57.3,83.3 L56.9,83.5 L56.8,83.8 L56.9,84.3 L56.5,84.6 L56.2,84.2 L55.3,84.3 L54.5,83.9 L53.5,83.8 L53.2,83.6 L52.3,83.7 L51.8,83.3 L51.1,83.4 L50.9,83.3 L50.7,82.8 L50.4,82.6 L50.4,82.1 L50.3,81.7 L50.1,81.7 L49.8,81.5 L49.8,81.6 L49.8,81.3 L49.5,81.4 L49.6,81.6 L49.1,81.6 L48.9,81.9 L48.5,81.6 L48.5,81.2 L48.9,80.4 L48.9,79.9 L49.4,78.3 L49.1,77.7 L49.8,77.2 L50.0,75.9 L50.7,75.5 L51.0,74.5 L52.6,73.5 L53.2,73.7 L53.5,73.5 L53.7,73.7 L54.4,73.6 L54.4,73.8 L54.6,73.7 L54.7,73.4 L54.8,73.4 Z","c":[57.0,80.2]},"RJ":{"d":"M73.7,75.4 L73.2,75.6 L72.8,75.3 L73.0,74.7 L73.8,74.3 L73.8,74.4 L74.3,74.2 L74.6,73.8 L74.0,73.5 L73.7,73.7 L73.4,73.6 L73.0,73.0 L73.9,72.7 L74.4,72.7 L75.6,72.2 L76.1,72.2 L76.9,72.0 L77.2,72.1 L77.2,72.3 L77.3,72.2 L79.3,71.2 L79.1,71.0 L79.4,70.6 L79.3,70.6 L79.5,69.8 L79.8,69.4 L79.6,69.3 L80.1,69.2 L80.3,68.7 L80.7,69.0 L80.7,69.7 L81.8,70.0 L82.3,69.9 L82.6,70.1 L82.3,70.7 L82.5,71.0 L82.5,72.0 L80.8,72.8 L80.1,73.4 L80.0,73.9 L80.3,74.0 L79.9,74.4 L80.0,74.7 L78.7,74.5 L77.4,74.6 L77.2,74.5 L77.4,74.0 L77.3,73.8 L76.8,74.1 L77.1,74.4 L77.0,74.6 L76.1,74.9 L75.7,74.8 L76.0,74.8 L75.4,74.4 L74.9,74.6 L74.9,74.5 L74.5,74.8 L74.4,74.7 L74.1,74.7 L74.2,74.5 L74.0,74.5 L73.9,74.7 L73.3,74.9 L73.2,75.3 L73.4,75.2 L73.3,75.3 L73.5,75.3 L73.4,75.5 L73.6,75.3 L73.5,75.4 L73.7,75.4 Z M74.4,74.9 L74.8,75.1 L74.1,75.3 L74.1,75.1 L74.4,74.9 Z M75.4,74.8 L75.0,74.9 L75.4,74.8 Z M77.0,74.1 L77.1,74.2 L76.8,74.2 L77.0,74.1 Z M75.2,74.5 L75.3,74.5 L75.2,74.5 Z M76.9,74.3 L76.9,74.2 L76.9,74.3 Z M75.2,74.7 L75.2,74.6 L75.2,74.7 Z M73.5,75.2 L73.5,75.3 L73.5,75.2 Z M74.9,74.7 L74.9,74.7 L74.9,74.7 Z M73.3,75.1 L73.3,75.1 L73.3,75.1 Z M80.8,73.1 L80.7,73.1 L80.8,73.1 Z","c":[76.5,73.4]},"RN":{"d":"M92.1,26.5 L92.6,26.5 L93.3,26.9 L94.6,26.9 L95.1,26.8 L96.3,27.1 L96.8,27.9 L97.6,30.6 L97.1,30.8 L95.9,30.5 L95.1,30.6 L94.8,30.4 L94.4,30.5 L94.3,30.2 L94.0,30.1 L93.7,30.5 L93.9,31.0 L93.7,30.9 L93.6,31.2 L93.7,31.5 L93.2,32.0 L93.1,31.8 L93.2,31.6 L92.9,31.3 L92.6,31.4 L92.5,31.2 L91.9,31.5 L91.8,31.2 L91.3,31.2 L91.3,30.8 L91.5,30.7 L91.6,30.2 L92.1,29.8 L92.1,29.5 L90.6,29.8 L90.6,30.1 L89.7,30.7 L88.8,30.4 L88.9,30.2 L88.6,30.3 L88.9,29.6 L89.3,29.5 L89.7,29.0 L89.9,28.6 L89.8,28.5 L90.2,28.0 L90.9,26.5 L91.9,26.2 L92.1,26.5 Z","c":[93.1,29.3]},"RO":{"d":"M18.9,39.7 L18.5,39.7 L18.0,39.5 L18.7,39.0 L19.0,38.7 L19.0,38.4 L20.1,38.4 L20.5,38.9 L21.0,38.4 L21.4,38.6 L21.4,38.2 L21.9,38.0 L22.0,38.5 L22.3,38.5 L22.7,38.0 L22.7,37.4 L22.9,37.3 L24.6,37.2 L24.6,36.6 L24.9,36.6 L25.0,36.2 L25.2,36.2 L25.1,36.0 L25.1,35.5 L25.6,35.5 L25.9,34.6 L27.8,34.6 L28.3,34.9 L28.7,35.7 L28.8,35.6 L29.1,35.7 L29.1,36.3 L29.3,36.4 L29.3,36.2 L29.5,36.2 L29.7,36.8 L30.2,37.0 L30.4,36.6 L30.7,36.5 L31.3,37.1 L31.1,37.6 L31.2,38.0 L30.9,38.0 L31.3,39.0 L31.1,39.2 L31.2,39.6 L31.0,40.4 L31.3,41.1 L31.3,42.1 L31.1,42.6 L33.9,42.6 L34.1,43.0 L34.2,42.8 L35.0,43.0 L35.2,43.7 L34.7,44.2 L34.7,44.9 L35.0,45.1 L35.3,46.0 L35.6,46.2 L35.4,46.6 L34.8,47.0 L34.8,47.7 L34.3,48.2 L34.0,49.2 L33.4,49.5 L33.2,49.8 L32.7,49.4 L32.5,49.5 L32.5,49.3 L32.0,49.4 L31.8,49.3 L31.3,49.5 L31.1,49.3 L30.4,49.5 L30.3,49.1 L29.7,48.7 L29.6,48.3 L29.0,48.4 L28.9,48.2 L28.5,48.1 L28.4,47.9 L28.1,48.0 L27.8,47.6 L27.5,47.6 L27.1,47.0 L26.8,47.2 L25.5,46.5 L25.1,46.7 L24.4,46.5 L24.3,46.7 L23.7,46.3 L23.7,45.9 L23.2,45.8 L23.2,45.6 L23.1,45.7 L23.1,45.6 L22.9,45.6 L22.9,45.4 L22.4,45.3 L22.3,44.6 L22.0,44.7 L21.8,44.6 L22.0,44.1 L21.7,44.0 L21.7,43.6 L21.8,43.5 L21.6,43.3 L21.7,43.2 L21.6,43.0 L21.9,42.6 L21.6,42.1 L21.6,41.8 L21.4,41.3 L21.8,40.6 L21.7,39.9 L21.8,39.6 L21.6,39.2 L21.4,39.1 L21.1,39.6 L20.6,39.3 L20.5,39.4 L20.2,39.3 L18.9,39.7 Z","c":[27.1,43.4]},"RR":{"d":"M35.2,4.9 L35.0,6.2 L35.3,7.0 L35.7,7.3 L35.6,8.4 L35.8,8.3 L35.8,8.6 L36.2,8.7 L36.9,9.6 L37.7,9.8 L37.8,10.0 L37.8,12.6 L34.9,12.6 L34.0,14.7 L34.2,15.2 L33.8,15.4 L33.7,15.7 L33.1,15.6 L33.1,15.4 L32.7,14.8 L32.3,14.7 L32.0,14.7 L31.9,14.8 L31.4,15.0 L31.2,15.3 L31.0,15.8 L31.1,16.2 L30.9,16.8 L31.3,17.5 L30.9,17.2 L30.3,17.1 L29.9,16.3 L28.7,15.4 L28.8,15.1 L29.0,15.3 L29.3,15.1 L29.2,14.7 L29.5,14.2 L28.9,13.1 L28.9,12.3 L28.7,12.0 L28.7,11.5 L28.9,11.2 L28.8,10.4 L28.7,10.4 L28.4,9.5 L28.0,9.1 L28.2,8.8 L28.2,8.2 L27.9,8.0 L27.4,8.0 L27.1,7.5 L26.6,7.5 L26.5,6.8 L25.7,7.0 L24.9,6.7 L25.0,5.9 L24.4,5.0 L24.4,4.2 L24.5,3.8 L24.3,3.5 L23.8,3.2 L22.9,2.0 L23.0,1.9 L23.3,2.0 L23.6,2.4 L24.6,2.3 L25.1,3.0 L25.4,2.8 L25.8,2.9 L25.8,2.6 L26.3,3.1 L26.4,3.0 L26.4,2.7 L27.0,2.8 L26.9,3.1 L27.2,3.2 L27.3,3.5 L27.6,3.7 L27.9,3.4 L28.2,3.5 L28.0,3.0 L28.1,2.6 L28.6,2.6 L28.6,2.4 L28.9,2.2 L29.6,2.5 L30.0,2.2 L30.2,2.4 L30.6,2.0 L31.1,2.0 L31.2,1.6 L31.8,1.4 L31.7,1.2 L32.1,1.4 L32.5,1.3 L32.7,0.8 L33.1,0.6 L33.5,0.2 L33.2,-0.6 L33.9,-0.5 L34.5,-0.7 L35.0,-0.2 L35.0,0.0 L34.9,0.8 L34.6,1.3 L35.5,1.4 L35.8,1.7 L35.7,2.2 L36.0,2.3 L35.9,2.5 L36.2,2.8 L35.8,3.5 L35.3,3.8 L35.5,4.0 L35.5,4.4 L35.2,4.9 Z","c":[31.5,5.6]},"RS":{"d":"M54.9,97.5 L54.7,97.5 L54.8,97.8 L54.5,97.9 L54.4,98.3 L54.8,98.7 L54.8,99.1 L54.2,99.6 L53.4,101.6 L52.1,102.9 L51.5,103.3 L51.2,103.2 L51.2,103.0 L51.2,102.8 L51.4,102.9 L51.4,101.7 L51.7,101.5 L51.9,101.6 L52.2,100.8 L52.3,100.9 L52.5,100.6 L52.5,100.8 L52.8,101.0 L53.1,101.0 L53.5,100.1 L53.3,99.5 L53.4,99.0 L53.2,99.1 L53.0,99.4 L53.0,99.6 L53.2,99.7 L52.6,100.0 L52.3,100.4 L51.5,100.2 L50.9,99.7 L50.6,98.9 L50.1,98.4 L49.8,98.5 L48.9,97.7 L48.5,97.2 L47.9,97.2 L47.5,96.7 L47.3,96.9 L46.9,96.7 L46.6,96.1 L46.1,95.6 L45.3,96.2 L45.0,96.2 L44.9,95.4 L43.0,93.6 L42.3,93.6 L41.9,94.1 L41.2,94.1 L40.9,93.8 L41.6,93.3 L41.8,92.8 L42.6,92.4 L43.2,91.6 L43.5,91.0 L44.0,90.9 L44.3,90.1 L45.0,89.6 L45.0,89.4 L45.3,89.3 L45.3,89.0 L45.8,89.1 L45.8,88.9 L45.6,88.7 L46.0,88.3 L46.1,88.4 L46.3,88.2 L46.4,88.3 L47.0,87.6 L47.2,87.7 L47.4,87.6 L47.3,87.4 L47.7,87.4 L48.0,86.7 L48.1,86.9 L48.3,86.9 L48.5,86.5 L48.7,86.7 L49.0,86.4 L49.3,86.5 L49.6,86.0 L49.8,86.1 L50.3,85.7 L50.6,85.8 L50.8,85.8 L50.9,85.9 L51.3,85.9 L51.2,85.7 L51.6,85.6 L51.8,85.7 L51.7,85.9 L52.3,85.8 L52.4,85.5 L52.6,85.9 L52.6,85.8 L53.3,86.1 L53.9,85.9 L54.1,86.1 L54.4,86.0 L54.3,86.1 L54.5,86.2 L54.6,86.1 L55.1,86.3 L55.0,86.4 L55.3,86.7 L55.4,86.6 L55.5,86.7 L55.9,86.6 L56.1,86.9 L56.3,86.8 L56.4,87.1 L56.5,87.0 L56.9,87.4 L57.3,87.6 L58.4,89.0 L59.1,89.2 L59.4,89.1 L59.6,89.3 L59.7,89.1 L59.8,89.3 L60.6,89.2 L60.8,89.6 L60.5,89.6 L60.3,90.0 L60.2,89.9 L60.1,90.5 L60.2,90.6 L60.0,90.9 L60.1,90.9 L59.6,91.3 L59.9,91.6 L59.7,91.4 L60.1,91.2 L60.7,91.5 L60.0,92.7 L59.2,94.7 L58.1,96.3 L56.9,97.5 L55.3,98.6 L54.8,99.1 L55.0,98.5 L54.8,98.2 L55.4,98.3 L55.5,98.1 L55.3,98.1 L55.8,98.1 L56.3,97.5 L56.4,97.7 L56.4,97.3 L56.6,97.4 L56.9,97.2 L57.1,96.7 L57.1,96.2 L57.2,96.3 L57.5,96.1 L57.6,95.7 L58.2,95.3 L58.2,94.3 L58.4,94.4 L58.4,94.2 L58.5,94.4 L58.4,94.5 L58.6,94.6 L58.7,94.1 L58.5,93.9 L58.4,93.9 L58.3,94.1 L57.7,94.2 L57.7,94.5 L57.4,94.4 L57.4,94.1 L56.9,93.8 L56.9,93.4 L56.8,93.3 L56.8,94.1 L57.3,94.3 L57.1,94.6 L57.0,94.4 L56.9,94.6 L56.8,95.3 L56.7,95.1 L56.5,95.1 L56.6,95.7 L56.3,95.8 L56.4,96.2 L56.0,96.4 L56.0,96.7 L55.2,96.8 L55.0,97.1 L54.9,97.9 L54.9,97.5 Z M56.8,95.3 L56.8,95.5 L56.8,95.3 Z M60.1,90.8 L60.2,90.8 L60.1,90.8 Z M51.5,101.7 L51.5,101.6 L51.5,101.7 Z","c":[52.0,93.9]},"SC":{"d":"M50.7,84.2 L50.9,83.3 L51.3,83.5 L51.8,83.3 L52.3,83.7 L53.2,83.6 L53.5,83.8 L54.5,83.9 L55.3,84.3 L56.2,84.2 L56.5,84.6 L56.9,84.3 L56.8,83.8 L56.9,83.5 L57.3,83.3 L57.6,83.4 L57.7,83.3 L57.8,83.4 L58.2,83.3 L58.4,82.8 L58.6,82.8 L58.6,82.7 L59.2,83.0 L59.4,82.7 L59.5,82.9 L59.6,82.7 L59.7,82.8 L60.0,82.7 L60.1,82.8 L60.1,82.7 L61.1,83.3 L62.1,82.7 L63.4,82.5 L63.5,82.6 L63.5,83.1 L63.8,83.2 L63.3,84.6 L63.5,84.8 L63.4,85.1 L63.6,85.4 L63.5,85.7 L63.8,85.7 L63.8,85.9 L63.7,85.8 L63.5,86.0 L63.7,86.2 L63.4,86.6 L63.6,86.9 L63.4,87.0 L63.6,87.7 L63.1,89.4 L63.0,89.6 L61.8,90.4 L60.7,91.5 L60.1,91.2 L59.7,91.4 L59.8,91.6 L59.6,91.4 L59.6,91.2 L59.8,91.3 L59.8,91.1 L60.0,91.1 L60.1,91.0 L60.2,90.8 L60.0,90.9 L60.2,90.6 L60.1,90.5 L60.2,89.9 L60.3,90.0 L60.5,89.6 L60.8,89.7 L60.6,89.2 L59.8,89.3 L59.7,89.1 L59.6,89.3 L59.4,89.1 L59.1,89.2 L58.4,89.0 L57.3,87.6 L56.9,87.4 L56.5,87.0 L56.4,87.1 L56.3,86.8 L56.1,86.9 L55.9,86.6 L55.5,86.7 L55.4,86.6 L55.3,86.7 L55.0,86.4 L55.1,86.3 L54.6,86.1 L54.5,86.2 L54.3,86.1 L54.4,86.0 L54.1,86.1 L53.9,85.9 L53.3,86.1 L52.6,85.8 L52.6,85.9 L52.4,85.5 L52.3,85.8 L51.7,85.9 L51.8,85.7 L51.6,85.6 L51.2,85.7 L51.3,85.9 L50.4,85.8 L50.5,85.5 L50.8,85.2 L50.6,84.6 L50.7,84.2 Z M64.0,86.4 L64.1,86.5 L63.7,87.2 L63.8,87.4 L63.6,87.6 L63.6,87.1 L63.7,87.1 L63.6,86.9 L63.7,86.8 L63.6,86.6 L64.0,86.4 Z","c":[58.4,86.1]},"SE":{"d":"M90.1,38.8 L92.5,39.9 L92.7,40.4 L93.2,40.7 L93.4,40.7 L93.6,41.1 L93.9,41.1 L94.0,41.3 L92.9,42.0 L91.7,43.9 L91.2,44.1 L90.8,44.2 L90.1,43.7 L90.1,43.2 L89.8,43.1 L89.7,42.7 L89.4,42.3 L89.5,41.9 L90.0,42.0 L90.5,41.8 L90.4,41.1 L90.7,40.9 L90.4,40.0 L90.0,39.8 L90.1,39.5 L89.9,39.3 L90.0,39.1 L89.9,38.9 L90.1,38.8 Z","c":[91.1,41.8]},"SP":{"d":"M69.7,77.0 L69.5,77.3 L69.3,77.5 L69.0,77.3 L69.0,77.4 L67.6,78.1 L67.5,78.4 L65.4,79.9 L65.2,80.4 L64.8,80.8 L64.9,80.6 L64.5,80.5 L64.6,80.4 L64.4,79.9 L64.2,80.2 L64.0,79.9 L63.7,80.3 L63.5,80.1 L63.8,79.3 L63.5,79.1 L61.7,79.1 L61.7,78.8 L62.0,78.3 L61.8,78.2 L61.6,77.9 L61.7,77.7 L61.0,76.9 L61.1,76.5 L60.9,76.0 L61.1,75.8 L60.8,75.1 L60.2,74.8 L60.0,74.4 L59.5,74.5 L58.3,74.4 L58.1,74.6 L57.8,74.1 L57.1,74.0 L56.8,73.8 L55.7,73.8 L54.7,73.4 L54.4,73.8 L54.4,73.6 L53.7,73.7 L53.5,73.5 L53.2,73.7 L52.6,73.5 L52.3,73.8 L52.2,73.6 L54.0,72.4 L54.8,71.2 L54.8,70.7 L55.1,70.7 L55.3,70.3 L55.3,69.7 L56.0,69.2 L56.0,68.4 L56.6,67.6 L57.3,67.3 L57.6,66.8 L58.6,66.2 L58.8,66.1 L59.1,66.3 L60.3,66.5 L61.1,66.4 L61.4,66.6 L61.8,66.6 L61.7,66.9 L61.9,67.4 L62.1,67.5 L62.3,67.1 L62.5,67.1 L62.6,67.7 L62.8,67.8 L62.9,67.1 L64.4,67.0 L64.4,66.7 L64.7,67.0 L65.1,66.8 L65.3,67.0 L65.4,66.6 L65.7,66.6 L65.9,66.8 L66.3,66.6 L66.9,67.2 L66.8,67.9 L67.1,68.1 L67.3,68.4 L66.9,69.0 L67.1,69.3 L67.5,70.5 L68.3,70.3 L68.7,70.6 L68.7,71.0 L68.4,71.1 L68.3,71.6 L68.5,72.0 L68.2,72.2 L68.5,72.4 L68.2,72.8 L68.3,73.1 L69.0,73.4 L69.0,73.8 L68.8,73.9 L69.2,74.0 L69.1,74.4 L69.6,74.3 L69.7,74.5 L70.2,74.2 L70.3,74.3 L70.5,74.3 L70.7,74.2 L70.7,73.9 L70.5,73.9 L70.8,73.7 L70.7,73.5 L70.8,73.5 L70.8,73.7 L71.3,73.6 L71.5,73.7 L73.0,73.1 L73.4,73.6 L73.7,73.7 L74.0,73.5 L74.6,73.8 L74.3,74.2 L73.8,74.4 L73.8,74.3 L73.0,74.6 L72.8,75.3 L73.2,75.6 L72.9,75.7 L72.7,75.6 L72.3,75.8 L72.5,75.9 L72.3,76.1 L72.1,76.0 L72.0,76.2 L71.5,76.3 L71.5,76.9 L70.4,76.7 L69.7,77.0 Z M71.7,77.1 L71.4,77.2 L71.3,77.0 L71.7,76.6 L71.9,76.7 L71.8,77.0 L71.9,77.1 L71.9,77.2 L71.7,77.1 Z M72.3,76.1 L72.4,76.1 L72.3,76.1 Z M72.2,76.8 L72.2,76.8 L72.2,76.8 Z M72.1,76.2 L72.1,76.2 L72.1,76.2 Z M72.5,76.7 L72.5,76.7 L72.5,76.7 Z M70.6,77.0 L70.5,77.0 L70.6,77.0 Z M71.8,76.3 L71.8,76.2 L71.8,76.3 Z","c":[66.4,74.4]},"TO":{"d":"M67.4,37.3 L67.3,37.5 L67.7,37.5 L68.1,38.4 L68.3,38.4 L68.6,38.6 L68.7,38.8 L68.4,39.3 L68.8,39.5 L68.9,40.1 L69.1,40.4 L69.9,40.5 L70.0,40.7 L70.5,40.7 L70.8,40.4 L70.8,40.7 L70.4,41.2 L69.5,41.7 L69.3,42.4 L69.0,42.7 L68.8,43.2 L68.5,43.4 L68.8,44.0 L69.8,44.3 L69.2,44.4 L69.1,45.0 L69.6,45.1 L69.0,45.4 L69.1,46.2 L69.4,46.6 L69.6,46.6 L69.3,46.9 L69.2,47.9 L69.7,47.8 L69.1,48.0 L69.0,47.5 L68.9,47.9 L68.1,47.9 L67.6,48.3 L66.4,48.8 L66.3,48.5 L65.9,48.3 L65.9,49.0 L65.8,49.2 L65.4,48.8 L65.1,48.8 L64.8,48.6 L64.6,48.8 L64.6,48.4 L63.9,48.8 L63.7,48.3 L63.5,48.8 L63.5,48.2 L63.2,48.0 L62.9,47.5 L62.6,47.9 L62.3,47.7 L62.2,47.4 L61.9,47.7 L61.6,48.3 L61.6,48.7 L60.2,47.9 L59.3,47.6 L59.3,47.1 L59.6,46.4 L59.1,46.8 L58.7,47.6 L58.4,47.5 L58.2,47.0 L58.5,46.5 L58.3,45.9 L58.4,45.0 L58.2,44.6 L58.4,44.3 L58.2,44.1 L58.1,43.9 L58.5,42.8 L58.5,41.8 L59.0,40.9 L59.0,40.4 L59.7,38.9 L59.9,38.1 L60.6,37.1 L61.0,36.9 L61.8,35.7 L62.1,34.1 L61.7,33.8 L61.5,33.4 L62.0,32.6 L62.0,31.8 L62.5,31.4 L63.3,31.1 L63.4,30.7 L63.7,30.3 L64.0,30.3 L63.9,29.8 L64.3,29.6 L64.2,29.3 L64.4,29.2 L64.3,28.7 L64.7,28.4 L64.0,27.7 L63.5,27.8 L63.1,27.6 L63.5,27.6 L63.7,27.2 L64.1,27.1 L64.6,27.4 L65.3,27.4 L65.4,27.7 L66.3,28.1 L66.6,30.1 L66.2,31.9 L65.6,32.5 L65.9,32.8 L66.3,32.8 L66.3,33.0 L66.0,33.2 L66.2,33.2 L67.4,34.8 L68.5,34.4 L68.8,34.8 L68.6,35.5 L68.0,35.7 L67.7,36.3 L67.7,36.9 L67.4,37.3 Z","c":[64.9,41.1]},"DF":{"d":"M66.7,56.1 L64.3,56.1 L64.5,54.7 L66.5,54.7 L66.7,54.9 L66.6,55.9 L66.7,56.1 Z","c":[65.9,55.6]}};
+      function ufDoLocal(textoLocal) {
+        var m = String(textoLocal || "").toUpperCase()
+          .match(/\b(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b/);
+        return m ? m[1] : null;
+      }
+      /* Latitude/longitude -> ponto no desenho do mapa (calibrado:
+         as 28 capitais caem dentro dos estados certos). */
+      function projetarNoMapa(lat, lon) {
+        return { x: 2.4 * lon + 180.5, y: -2.66 * lat + 13.0 };
+      }
+      function zoomEstadoPainel(uf) {
+        var svg = el("mapaSvgPainel");
+        if (!svg) return;
+        if (!uf || !ESTADOS[uf]) { svg.setAttribute("viewBox", "0 0 104 104"); return; }
+        var c = ESTADOS[uf].c, w = 34, h = 36;
+        svg.setAttribute("viewBox",
+          Math.max(0, c[0] - w / 2) + " " + Math.max(0, c[1] - h / 2) + " " + w + " " + h);
+      }
+      function dataHoraBR(iso) {
+        var d = new Date(String(iso || ""));
+        if (isNaN(d.getTime())) return "";
+        return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }) +
+          " às " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      }
+      // Marcadores dos caminhões: pontinho vermelho + plaquinha com o
+      // número da frota. Serve ao mapa dos Gráficos e ao Rastreamento.
+      function marcadoresCaminhoes(caminhoesMapa, destacadoId) {
+        var cores = coresGrafico();
+        var plaquinhas = []; // para não empilhar plaquinhas no mesmo lugar
+        return caminhoesMapa.map(function (item) {
+          var pt = projetarNoMapa(numero(item.loc.lat), numero(item.loc.lon));
+          var cx = Math.max(1, Math.min(103, pt.x));
+          var cy = Math.max(1, Math.min(103, pt.y));
+          var rotulo = item.frota || "🚛";
+          var largura = Math.max(7.5, rotulo.length * 2.35 + 3.4);
+          var altura = 5.4;
+          var px = Math.max(largura / 2, Math.min(104 - largura / 2, cx));
+          var py = cy - 6.4; // plaquinha acima do pontinho
+          if (py < altura / 2) py = cy + 6.4; // perto do topo: vai para baixo
+          // Se outra plaquinha já está ali, desce/sobe esta um degrau.
+          for (var tent = 0; tent < 8; tent++) {
+            var bateu = plaquinhas.some(function (q) {
+              return Math.abs(q.x - px) < (q.largura + largura) / 2 &&
+                     Math.abs(q.y - py) < altura;
+            });
+            if (!bateu) break;
+            py += (py < cy ? -altura - 0.6 : altura + 0.6);
+            if (py < altura / 2) py = cy + 6.4;
+            if (py > 104 - altura / 2) py = cy - 6.4;
+          }
+          plaquinhas.push({ x: px, y: py, largura: largura });
+          var destacado = destacadoId && item.id && String(item.id) === String(destacadoId);
+          var titulo = (item.frota ? "Frota " + item.frota : "Caminhão") +
+            (item.nome ? " — " + item.nome : "") +
+            (item.loc.em ? " — última posição em " + dataHoraBR(item.loc.em) : "");
+          return '<g pointer-events="none"><title>' + esc(titulo) + "</title>" +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="' + (destacado ? "7" : "4.4") +
+              '" fill="#d93025" fill-opacity="' + (destacado ? ".4" : ".25") + '"/>' +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="' + (destacado ? "2.7" : "2") +
+              '" fill="#d93025" stroke="#fff" stroke-width=".7"/>' +
+            '<line x1="' + cx + '" y1="' + cy + '" x2="' + px + '" y2="' + py +
+              '" stroke="#d93025" stroke-width=".45" stroke-opacity=".75"/>' +
+            '<rect x="' + (px - largura / 2) + '" y="' + (py - altura / 2) +
+              '" width="' + largura + '" height="' + altura + '" rx="1.7" ' +
+              'fill="' + (destacado ? "#d93025" : cores.cartao) +
+              '" stroke="#d93025" stroke-width="' + (destacado ? "1.1" : ".65") + '"/>' +
+            '<text x="' + px + '" y="' + (py + 1.35) + '" font-size="3.7" ' +
+              'font-weight="800" text-anchor="middle" fill="' +
+              (destacado ? "#ffffff" : cores.texto) + '">' +
+              esc(rotulo) + "</text></g>";
+        }).join("");
+      }
+      function mapaBrasilPainel() {
+        var cores = coresGrafico();
+        var pontos = {};
+        viagens.forEach(function (t) {
+          var a = ufDoLocal(t.origem), b = ufDoLocal(t.destino);
+          if (a) { pontos[a] = pontos[a] || { carga: 0, descarga: 0 }; pontos[a].carga++; }
+          if (b) { pontos[b] = pontos[b] || { carga: 0, descarga: 0 }; pontos[b].descarga++; }
+        });
+        var ufs = Object.keys(pontos).sort();
+        var estadosSvg = Object.keys(ESTADOS).map(function (uf) {
+          var tem = pontos[uf];
+          var preenchimento = tem
+            ? (temaAtual === "claro" ? "#bfe3c0" : "#1e4630")
+            : (temaAtual === "claro" ? "#eef4ea" : "#16202a");
+          return '<path d="' + ESTADOS[uf].d + '" fill="' + preenchimento +
+            '" stroke="' + cores.verde + '" stroke-width=".35" style="cursor:pointer" ' +
+            'onclick="zoomEstadoPainel(\'' + uf + '\')"/>' +
+            '<text x="' + ESTADOS[uf].c[0] + '" y="' + ESTADOS[uf].c[1] +
+            '" font-size="3.2" font-weight="' + (tem ? "700" : "400") +
+            '" text-anchor="middle" fill="' + (tem ? cores.texto : cores.suave) +
+            '" pointer-events="none">' + uf + "</text>";
+        }).join("");
+        // Amarelo = carregamento; verde = descarga. Quando o estado tem
+        // os dois, os pontinhos ficam lado a lado para não esconder um
+        // atrás do outro. O tamanho cresce com a quantidade de vezes.
+        var circulos = ufs.map(function (uf) {
+          var c = ESTADOS[uf].c, p = pontos[uf], html = "";
+          function pontinho(quantidade, cor, deslocamento, rotulo) {
+            if (!quantidade) return "";
+            var r = Math.min(2.7, 1.25 + quantidade * 0.45);
+            return '<circle cx="' + (c[0] + deslocamento) + '" cy="' + (c[1] + 3.6) +
+              '" r="' + r + '" fill="' + cor + '" fill-opacity=".95" ' +
+              'stroke="#fff" stroke-width=".45" pointer-events="none">' +
+              "<title>" + uf + ": " + quantidade + " " + rotulo + "(s)</title></circle>";
+          }
+          var temOsDois = p.carga > 0 && p.descarga > 0;
+          html += pontinho(p.carga, "#f2c94c", temOsDois ? -2.55 : 0, "carregamento");
+          html += pontinho(p.descarga, "#27ae60", temOsDois ? 2.55 : 0, "descarga");
+          return html;
+        }).join("");
+        // Marcador do caminhão: pontinho vermelho + plaquinha com o
+        // número da frota em cima. Na visão Empresa (todos), entra um
+        // marcador para cada motorista que já mandou posição.
+        var caminhoesMapa = [];
+        function juntarCaminhao(motorista, loc) {
+          if (!loc || !isFinite(numero(loc.lat)) || !isFinite(numero(loc.lon)) ||
+              (numero(loc.lat) === 0 && numero(loc.lon) === 0)) return;
+          caminhoesMapa.push({
+            id: motorista && motorista.id ? String(motorista.id) : "",
+            frota: motorista && motorista.frota ? String(motorista.frota) : "",
+            nome: motorista && motorista.nome ? String(motorista.nome) : "",
+            placa: motorista && motorista.placa ? String(motorista.placa) : "",
+            loc: loc
+          });
+        }
+        if (ehDono && motoristaSel === "todos" && todosMotoristas.length) {
+          todosMotoristas.forEach(function (m) {
+            juntarCaminhao(m, dadosDe(m).ultimaLocalizacao);
+          });
+        } else {
+          juntarCaminhao(perfil, ultimaLocalizacao);
+        }
+        var caminhao = marcadoresCaminhoes(caminhoesMapa, null);
+        var legendaCaminhao;
+        if (caminhoesMapa.length === 1) {
+          var unico = caminhoesMapa[0];
+          legendaCaminhao = '<p class="dica" style="text-align:center">🔴 <b>' +
+            (unico.frota ? "Frota " + esc(unico.frota) + " aqui" : "Caminhão aqui") +
+            "</b>" +
+            (unico.loc.em ? " — última posição em " + esc(dataHoraBR(unico.loc.em)) : "") +
+            ". A posição atualiza quando você usa o botão \u201cOnde está o caminhão\u201d " +
+            "no aplicativo ou salva viagem/abastecimento com a localização permitida.</p>";
+        } else if (caminhoesMapa.length > 1) {
+          var maisRecente = caminhoesMapa.reduce(function (a, b) {
+            return String(b.loc.em || "") > String(a.loc.em || "") ? b : a;
+          });
+          legendaCaminhao = '<p class="dica" style="text-align:center">🔴 <b>' +
+            caminhoesMapa.length + " caminhões no mapa</b> — o número na plaquinha " +
+            "é a frota de cada um." +
+            (maisRecente.loc.em
+              ? " Posição mais recente em " + esc(dataHoraBR(maisRecente.loc.em)) + "."
+              : "") + "</p>";
+        } else {
+          legendaCaminhao = '<p class="dica" style="text-align:center">🔴 Para o caminhão ' +
+            "aparecer aqui com o número da frota, abra o aplicativo, vá em <b>Gráficos</b>, " +
+            "toque em <b>Onde está o caminhão</b> e permita a localização. Depois " +
+            "sincronize e toque em <b>Atualizar</b> aqui.</p>";
+        }
+        var legenda = ufs.length ? ufs.map(function (uf) {
+          return "<div><b>" + uf + "</b>: " + pontos[uf].carga + " carregamento(s), " +
+            pontos[uf].descarga + " descarga(s)</div>";
+        }).join("")
+          : '<div class="dica">Escreva a sigla do estado no local do carregamento e da ' +
+            "descarga (ex.: Corumbá/MS) para os pontos aparecerem no mapa.</div>";
+        var cidades = viagens.map(function (t) {
+          return (t.origem || "?") + " ➜ " + (t.destino || "?");
+        }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+        return '<div class="card"><h3>🗺 Mapa dos carregamentos, descargas e do caminhão</h3>' +
+          '<svg id="mapaSvgPainel" viewBox="0 0 104 104" role="img" ' +
+          'aria-label="Mapa do Brasil com estados, carregamentos, descargas e posição do caminhão" ' +
+          'style="width:100%;max-width:560px;display:block;margin:0 auto">' +
+          estadosSvg + circulos + caminhao + "</svg>" +
+          '<p style="text-align:center;margin:6px 0">' +
+          '<button type="button" class="btn-light" onclick="zoomEstadoPainel(null)">' +
+          "🔍 Ver o Brasil inteiro</button></p>" +
+          '<p class="dica" style="text-align:center">Toque num estado para aproximar (zoom).<br>' +
+          "🟡 pontinho <b>amarelo</b> = carregamento &nbsp;·&nbsp; " +
+          "🟢 pontinho <b>verde</b> = descarga<br>" +
+          "🔴 pontinho vermelho com número = caminhão (o número é a frota).</p>" +
+          legendaCaminhao +
+          '<div style="font-size:16px;line-height:1.6">' + legenda +
+          (cidades.length
+            ? '<div style="margin-top:6px">🏙 ' + cidades.map(esc).join("<br>🏙 ") + "</div>"
+            : "") +
+          "</div></div>";
+      }
+
+
+      /* ---------- desempenho: resultado por dia ---------- */
+      // Só mostra números: usa as contas que já existem (óleo consumido,
+      // % automática/manual e salário de salarioDe). Não muda regra nenhuma.
+      function diasDoPeriodo(p) {
+        if (p === "todos") {
+          var datas = viagens.concat(abastecimentos, despesas)
+            .map(function (x) { return String(x.data || "").slice(0, 10); })
+            .filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); })
+            .sort();
+          if (!datas.length) return 0;
+          var ini = new Date(datas[0] + "T12:00:00");
+          var fim = new Date(datas[datas.length - 1] + "T12:00:00");
+          return Math.max(1, Math.round((fim - ini) / 86400000) + 1);
+        }
+        var partes = String(p).split("-");
+        var ano = parseInt(partes[0], 10), mes = parseInt(partes[1], 10);
+        if (!ano || !mes) return 0;
+        if (p === mesAtual()) return new Date().getDate(); // dias já corridos
+        return new Date(ano, mes, 0).getDate(); // mês fechado: dias do mês
+      }
+      function desempenhoDe(rotulo, s, info, sal, dias) {
+        var salario = sal ? sal.total : null;
+        var resultado = salario === null ? null
+          : s.faturamento - s.custoDiesel - salario - s.despesas;
+        return {
+          rotulo: rotulo, soma: s, info: info, salario: sal,
+          salarioValor: salario, resultado: resultado, dias: dias,
+          resultadoDia: (resultado === null || !dias) ? null : resultado / dias
+        };
+      }
+      function cartaoDesempenho(d, posicao, mostrarPosicao) {
+        var s = d.soma;
+        var medalhas = ["🥇", "🥈", "🥉"];
+        var classes = ["primeiro", "segundo", "terceiro"];
+        var titulo = (mostrarPosicao
+          ? ((d.resultadoDia !== null && medalhas[posicao]) ||
+             (posicao + 1) + "º") + " " : "🚛 ") + esc(d.rotulo);
+        function item(rotulo, valor) {
+          return '<p><span class="rotulo">' + rotulo + "</span><br><b>" +
+            valor + "</b></p>";
+        }
+        return '<div class="card desempenho-card' +
+          (mostrarPosicao && d.resultadoDia !== null && classes[posicao]
+            ? " " + classes[posicao] : "") + '">' +
+          '<div class="desempenho-topo"><h3>' + titulo + "</h3>" +
+          '<div class="desempenho-resultado-dia">' +
+            (d.resultadoDia === null ? "—" : moeda(d.resultadoDia)) +
+            "<small>resultado por dia</small></div></div>" +
+          '<div class="desempenho-grade">' +
+          item("Viagens", fmt(s.n, 0)) +
+          item("KM rodados", fmt(s.kmTotal, 0) + " km") +
+          item("Faturamento", moeda(s.faturamento)) +
+          item("Diesel", fmt(s.litrosAbastecidos, 0) + " L · " + moeda(s.custoDiesel) +
+            (s.abastSemPreco ? "<br><span class=\"sub\">" + s.abastSemPreco +
+              " abastecimento(s) sem preço lançado</span>" : "")) +
+          item("Salário", d.salarioValor === null
+            ? "— falta fechar o ciclo do tanque" : moeda(d.salarioValor)) +
+          item("Despesas", moeda(s.despesas)) +
+          item("Resultado do período", d.resultado === null ? "—" : moeda(d.resultado)) +
+          item("Dias do período", fmt(d.dias, 0) + (d.dias === 1 ? " dia" : " dias")) +
+          item("Média de consumo", s.mediaReal === null
+            ? "— falta fechar o ciclo" : fmt(s.mediaReal, 2) + " km/L" +
+              (s.metaPonderada !== null ? " (meta " + fmt(s.metaPonderada, 2) + ")" : "")) +
+          item("% alcançada", d.info.pct === null
+            ? "— falta fechar o ciclo"
+            : seloPctAlcancada(d.info.pct) +
+              (d.salario ? "<br><span class=\"sub\">" + textoBonus(d.salario) + "</span>" : "")) +
+          "</div></div>";
+      }
+      function renderDesempenho() {
+        var caixa = el("desempenho-conteudo");
+        if (!caixa) return;
+        periodoDesempenho = opcoesPeriodo(el("sel-periodo-desempenho"),
+          periodoDesempenho || periodoInicio, true);
+        var p = periodoDesempenho;
+        var dias = diasDoPeriodo(p);
+        var lista = [], mostrarRanking = false;
+        if (ehDono && motoristaSel === "todos") {
+          mostrarRanking = todosMotoristas.length > 1;
+          lista = todosMotoristas.map(function (m) {
+            var r = resumoDoMotorista(m.id, p);
+            return desempenhoDe(rotuloMotorista(m), r.soma, r.info, r.salario, dias);
+          }).sort(function (a, b) {
+            if (a.resultadoDia === null && b.resultadoDia === null) {
+              return b.soma.faturamento - a.soma.faturamento;
+            }
+            if (a.resultadoDia === null) return 1;
+            if (b.resultadoDia === null) return -1;
+            return b.resultadoDia - a.resultadoDia ||
+                   b.soma.faturamento - a.soma.faturamento;
+          });
+        } else {
+          var s = somar(p);
+          var info = infoPctDoPeriodo(p, s);
+          var sal = info.pct === null ? null : salarioDe(s.faturamento, info.pct);
+          lista = [desempenhoDe(perfil ? rotuloMotorista(perfil) : "Meu desempenho",
+                                s, info, sal, dias)];
+        }
+        var html = "";
+        if (!lista.length || (!ehDono && !viagens.length && !abastecimentos.length)) {
+          html = '<div class="card"><p class="vazio">Ainda não há dados para ' +
+            "mostrar o desempenho. Lance as viagens no aplicativo, sincronize e " +
+            "toque em <b>Atualizar</b> aqui.</p></div>";
+        } else {
+          if (mostrarRanking) {
+            html += '<div class="card"><h3>🏆 Ranking da frota — ' +
+              esc(rotuloPeriodo(p)) + "</h3>" +
+              '<p class="dica">Do maior para o menor resultado por dia. ' +
+              "Quem ainda não fechou o ciclo do tanque fica por último, " +
+              "porque sem a % não dá para fechar a conta do salário.</p></div>";
+          }
+          html += lista.map(function (d, i) {
+            return cartaoDesempenho(d, i, mostrarRanking);
+          }).join("");
+        }
+        caixa.innerHTML = html;
+      }
+
+      /* ---------- rastreamento: janela do rastreador do caminhão ---------- */
+      // Decisão do Arruda (15/12/2026): NÃO rastrear pelo celular do motorista.
+      // Esta aba é a vitrine onde um dia se liga o rastreador DO VEÍCULO.
+      function mapaRastreamento() {
+        var cores = coresGrafico();
+        var estadosSvg = Object.keys(ESTADOS).map(function (uf) {
+          return '<path d="' + ESTADOS[uf].d + '" fill="' +
+            (temaAtual === "claro" ? "#eef4ea" : "#16202a") +
+            '" stroke="' + cores.verde + '" stroke-width=".35"/>' +
+            '<text x="' + ESTADOS[uf].c[0] + '" y="' + ESTADOS[uf].c[1] +
+            '" font-size="3.2" text-anchor="middle" fill="' + cores.suave +
+            '" pointer-events="none">' + uf + "</text>";
+        }).join("");
+        return '<svg id="mapaRastreamentoSvg" viewBox="0 0 104 104" role="img" ' +
+          'aria-label="Mapa do Brasil, janela preparada para o rastreador do caminhão" ' +
+          'style="width:100%;display:block;margin:0 auto;opacity:.92">' +
+          estadosSvg + "</svg>";
+      }
+      function renderRastreamento() {
+        var caixa = el("rastreamento-conteudo");
+        if (!caixa) return;
+        caixa.innerHTML =
+          '<div class="card"><h2>📍 Rastreamento</h2>' +
+          '<p class="dica"><b>Janela pronta para ligar o rastreamento da empresa.</b></p>' +
+          '<p class="dica">Aqui se liga o rastreador do caminhão e cada ' +
+          "veículo aparece no mapa com o número da frota.</p></div>" +
+          '<div class="card" id="mapa-rastreamento-card">' +
+          "<h3>🗺 Onde estão os caminhões</h3>" + mapaRastreamento() +
+          "</div>";
+      }
+
+      /* ---------- trechos percorridos (agrupados) ---------- */
+      function agruparTrechos() {
+        var grupos = {};
+        viagens.forEach(function (t) {
+          var origem = String(t.origem || "").trim(), destino = String(t.destino || "").trim();
+          if (!origem && !destino) return;
+          var chave = origem.toLowerCase() + "→" + destino.toLowerCase();
+          var g = grupos[chave] || (grupos[chave] = {
+            origem: origem || "?", destino: destino || "?", vezes: 0,
+            kmVazio: 0, kmCarregado: 0, kmTotal: 0, ultimaData: ""
+          });
+          var km = kmDaViagem(t);
+          g.vezes++;
+          g.kmVazio += km.vazio; g.kmCarregado += km.carregado; g.kmTotal += km.total;
+          if (String(t.data || "") > g.ultimaData) g.ultimaData = String(t.data || "");
+        });
+        return Object.keys(grupos).map(function (k) { return grupos[k]; })
+          .sort(function (a, b) {
+            return b.vezes - a.vezes || String(b.ultimaData).localeCompare(String(a.ultimaData));
+          });
+      }
+      function renderTrechos() {
+        var caixa = el("trechos-conteudo");
+        if (!caixa) return;
+        var trechos = agruparTrechos();
+        var html = '<div class="card"><h2>🛣 Trechos percorridos</h2>' +
+          '<p class="dica">Cada trecho junta as viagens com o mesmo carregamento e a mesma ' +
+          "descarga, com a distância média de cada vez — para você ter a noção guardada " +
+          "e consultar quando quiser.</p></div>";
+        if (!trechos.length) {
+          html += '<div class="card"><p class="vazio">Ainda não há trechos: lance uma viagem ' +
+            "no aplicativo, sincronize e toque em <b>Atualizar</b> aqui.</p></div>";
+        } else {
+          html += trechos.map(function (g) {
+            return '<div class="card"><h3 style="margin-top:0">' + esc(g.origem) +
+              " ➜ " + esc(g.destino) + "</h3>" +
+              '<p style="font-size:17px;line-height:1.7;margin:0">' +
+              "📏 <b>" + fmt(g.kmTotal / g.vezes, 0) + " km</b> por viagem" +
+              " (" + fmt(g.kmCarregado / g.vezes, 0) + " km carregado · " +
+              fmt(g.kmVazio / g.vezes, 0) + " km vazio)<br>" +
+              "🚛 " + g.vezes + (g.vezes === 1 ? " vez" : " vezes") +
+              " · total rodado no trecho: " + fmt(g.kmTotal, 0) + " km" +
+              (g.ultimaData ? "<br>📅 Última vez: " + esc(dataBR(g.ultimaData)) : "") +
+              "</p></div>";
+          }).join("");
+        }
+        caixa.innerHTML = html;
+      }
+
       function renderGraficos() {
         if (!viagens.length) {
-          el("graficos-conteudo").innerHTML =
+          el("graficos-conteudo").innerHTML = mapaBrasilPainel() +
             '<div class="card"><h2>📊 Gráficos</h2><p class="vazio">' +
             "Ainda não há viagens para desenhar os gráficos.<br><br>Lance as viagens no aplicativo, " +
             "sincronize e toque em <b>Atualizar</b> aqui. 📊</p></div>";
@@ -2023,7 +2847,7 @@
         var meses = mesesComViagens().slice(-12);
         var dadosMes = meses.map(function (m) { return { mes: m, s: somar(m) }; });
 
-        var html = "";
+        var html = mapaBrasilPainel();
         if (porTon.length) {
           html += '<div class="card"><h3>🍩 Toneladas por material</h3><div class="rosca-lado">' +
             '<div class="grafico">' + roscaSVG(porTon, function (v) { return fmt(v, 1) + " t"; }) + "</div>" +
@@ -2099,6 +2923,94 @@
         el("graficos-conteudo").innerHTML = html;
       }
 
+      /* ---------- recados para os motoristas ---------- */
+      function ordenarRecados(lista) {
+        return (lista || []).slice().sort(function (a, b) {
+          return String(b.criado_em || "").localeCompare(String(a.criado_em || ""));
+        });
+      }
+      function dataHoraBR(iso) {
+        var d = new Date(String(iso || ""));
+        if (isNaN(d.getTime())) return "sem data";
+        return d.toLocaleDateString("pt-BR") + " às " +
+               d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      }
+      function carregarRecados() {
+        if (modoDemo) { renderRecados(); return Promise.resolve(); }
+        return Promise.all([
+          buscar("/rest/v1/recados?select=id,titulo,texto,criado_em&order=criado_em.desc&limit=100"),
+          buscar("/rest/v1/recados_lidos?select=recado_id,motorista_id,lido_em").catch(function () { return []; })
+        ]).then(function (res) {
+          recados = ordenarRecados(res[0]);
+          recadosLidos = Array.isArray(res[1]) ? res[1] : [];
+          recadosErro = "";
+          renderRecados();
+        }).catch(function () {
+          recadosErro = "Não consegui buscar os recados agora. Toque em Atualizar para tentar de novo.";
+          renderRecados();
+        });
+      }
+      function leiturasDoRecado(id) {
+        return recadosLidos.filter(function (l) { return l.recado_id === id; });
+      }
+      function renderRecados() {
+        var caixa = el("recados-conteudo");
+        if (!caixa) return;
+        if (recadosErro) {
+          caixa.innerHTML = '<div class="card"><p class="vazio">⚠️ ' + esc(recadosErro) + "</p></div>";
+          return;
+        }
+        if (!recados.length) {
+          caixa.innerHTML = '<div class="card"><p class="vazio">Nenhum recado enviado ainda. ' +
+            "Escreva o primeiro aqui em cima. 📣</p></div>";
+          return;
+        }
+        var html = '<div class="card"><h3>Recados enviados</h3>';
+        ordenarRecados(recados).forEach(function (r) {
+          var leituras = leiturasDoRecado(r.id);
+          html += '<div class="recado-item"><h3>📣 ' + esc(r.titulo || "Recado") + "</h3>" +
+            '<p class="recado-meta">' + esc(dataHoraBR(r.criado_em)) + "</p>" +
+            "<p>" + esc(r.texto || "").replace(/\n/g, "<br>") + "</p>" +
+            '<p class="recado-leituras">' +
+            (leituras.length
+              ? "✅ Lido por " + leituras.length + (leituras.length === 1 ? " motorista" : " motoristas") +
+                " — última leitura em " + esc(dataHoraBR(leituras.map(function (l) { return l.lido_em; }).sort().pop()))
+              : "⏳ Ninguém confirmou a leitura ainda.") +
+            "</p></div>";
+        });
+        html += '<p class="dica">A contagem mostra as leituras que o servidor libera para este login. ' +
+          "Com a liberação de recados aplicada no Supabase, aparecem as leituras de todos os motoristas.</p></div>";
+        caixa.innerHTML = html;
+      }
+      function enviarRecado() {
+        var titulo = el("recado-titulo").value.trim();
+        var textoRecado = el("recado-texto").value.trim();
+        if (!titulo || !textoRecado) {
+          mostrarMsg("msg-recados", "⚠️ Escreva o título e o texto do recado antes de enviar.", "erro");
+          return;
+        }
+        if (modoDemo) {
+          mostrarMsg("msg-recados", "Na demonstração o recado não é enviado de verdade.", "erro");
+          return;
+        }
+        var btn = el("btn-enviar-recado");
+        btn.disabled = true;
+        btn.textContent = "Enviando...";
+        mostrarMsg("msg-recados", "", "");
+        enviar("/rest/v1/recados", { titulo: titulo, texto: textoRecado }).then(function () {
+          el("recado-titulo").value = "";
+          el("recado-texto").value = "";
+          mostrarMsg("msg-recados", "✅ Recado enviado! Ele já aparece no aplicativo dos motoristas.", "ok");
+          return carregarRecados();
+        }).catch(function (erro) {
+          if (erro && erro.sessaoVencida) { sair(erro.message); return; }
+          mostrarMsg("msg-recados", "⚠️ " + ((erro && erro.message) || ERRO_REDE), "erro");
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = "📣 Enviar recado";
+        });
+      }
+
       /* ---------- navegação e montagem ---------- */
       function trocarPagina(nome) {
         paginaAtual = nome;
@@ -2123,6 +3035,11 @@
         renderResumo();
         renderAno();
         renderGraficos();
+        renderDesempenho();
+        renderRastreamento();
+        renderTrechos();
+        renderRecados();
+        renderDono();
         ajustarValores();
       }
       function abrirPainel() {
@@ -2136,6 +3053,9 @@
         modoDemo = false;
         guardarSessao();
         viagens = []; abastecimentos = []; despesas = []; perfil = null;
+        ehDono = false; todosMotoristas = []; dadosPorMotorista = {};
+        motoristaSel = "todos";
+        recados = []; recadosLidos = []; recadosErro = "";
         viagensAbertas = {};
         pctSimulacaoTocada = false;
         cacheInfoPct = {};
@@ -2192,8 +3112,14 @@
         cfg[mesAtual()] = { pct: 11, manual: true };
         perfil = {
           nome: "Motorista de exemplo", frota: "0001", placa: "ABC1D23", modelo: "560",
-          dados: { metasCfg: { modelo: "560", vazio: 3.6, carregado: 1.8 }, salarioCfg: cfg }
+          dados: { metasCfg: { modelo: "560", vazio: 3.6, carregado: 1.8 }, salarioCfg: cfg,
+                   ultimaLocalizacao: { lat: -23.42, lon: -51.93,
+                                        em: new Date().toISOString() } }
         };
+        recados = [{ id: "demo-r0", titulo: "Restrição em Minas Gerais no feriado",
+                     texto: "Conjunto de 9 eixos não roda em MG das 16h às 22h. Encoste em lugar seguro.",
+                     criado_em: new Date().toISOString() }];
+        recadosLidos = [];
         aplicarPerfil();
       }
 
@@ -2236,6 +3162,12 @@
         if (!el("tela-painel").hidden) renderTudo();
       });
       el("btn-atualizar").addEventListener("click", carregarDados);
+      el("sel-motorista").addEventListener("change", function () {
+        motoristaSel = this.value;
+        aplicarSelecao();
+        renderTudo();
+      });
+      el("btn-enviar-recado").addEventListener("click", enviarRecado);
       el("btn-sair").addEventListener("click", function () { sair(""); });
       el("btn-menu").addEventListener("click", function () {
         var aberto = el("abas").classList.toggle("aberto");
@@ -2283,6 +3215,11 @@
         pctSimulacao = numero(this.value);
         el("pct-numero").value = String(Math.round(pctSimulacao * 100) / 100);
         renderResumo();
+        ajustarValores();
+      });
+      el("sel-periodo-desempenho").addEventListener("change", function () {
+        periodoDesempenho = this.value;
+        renderDesempenho();
         ajustarValores();
       });
       el("sel-ano").addEventListener("change", function () {
