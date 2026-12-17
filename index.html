@@ -10,6 +10,10 @@
         if (localStorage.getItem("painel-arruda-tema") === "claro") {
           document.documentElement.setAttribute("data-tema", "claro");
         }
+        // Navegação: padrão é Abas (como sempre foi); Menu só se ele escolheu.
+        if (localStorage.getItem("painel-arruda-nav") === "menu") {
+          document.documentElement.setAttribute("data-nav", "menu");
+        }
       } catch (e) { /* sem localStorage: fica no escuro */ }
     </script>
     <meta name="theme-color" content="#14406b" />
@@ -85,12 +89,17 @@
       .header-inner, main { max-width: 1080px; margin: 0 auto; }
       .header-inner { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
       .header-texto { flex: 1 1 240px; min-width: 0; }
-      #btn-tema {
+      .header-botoes { display: flex; gap: 10px; flex-wrap: wrap; }
+      #btn-tema, #btn-nav-modo {
         background: rgba(255, 255, 255, .14); color: #fff;
         border: 1.5px solid rgba(255, 255, 255, .5);
         min-height: 54px; padding: 10px 18px; white-space: nowrap;
       }
-      #btn-tema:active { background: rgba(255, 255, 255, .28); }
+      #btn-tema:active, #btn-nav-modo:active { background: rgba(255, 255, 255, .28); }
+      /* % alcançada colorida dentro de texto (verde >= 10%, vermelha < 10%) */
+      .pct-cor { font-weight: 800; white-space: nowrap; }
+      .card.destaque .bom { color: #7ee2a0; }
+      .card.destaque .ruim { color: #ffb3ab; }
       header h1 {
         margin: 0;
         font-size: clamp(25px, 5vw, 36px);
@@ -154,7 +163,7 @@
       .barra {
         position: sticky;
         top: 0;
-        z-index: 20;
+        z-index: 65;
         background: var(--cartao);
         border-radius: 16px;
         box-shadow: 0 2px 10px var(--sombra-barra);
@@ -439,6 +448,194 @@
       .cartao-caminhao { text-align: left; width: 100%; cursor: pointer; font: inherit; color: inherit; }
       .cartao-caminhao h3 { margin: 0 0 2px; }
       .cartao-caminhao .sub { margin: 2px 0; }
+
+      /* Modo Menu: abas escondidas, ☰ abre o menu lateral com as mesmas páginas */
+      html[data-nav="menu"] #btn-menu { display: inline-block; }
+      html[data-nav="menu"] .abas { display: none; }
+      html[data-nav="menu"] .barra-linha {
+        order: 1; margin-left: 0; flex: 1 1 100%;
+        justify-content: space-between;
+      }
+      html[data-nav="menu"] .abas.aberto {
+        display: flex; flex-direction: column; flex-wrap: nowrap;
+        position: fixed; top: 0; left: 0; bottom: 0; z-index: 66;
+        width: min(330px, 86vw); overflow-y: auto;
+        background: var(--cartao); padding: 18px 14px;
+        box-shadow: 4px 0 24px var(--sombra-barra);
+      }
+      html[data-nav="menu"] .abas.aberto button {
+        width: 100%; text-align: left; min-height: 56px; font-size: 19px;
+      }
+      #menu-fundo {
+        position: fixed; inset: 0; z-index: 64;
+        background: rgba(0, 0, 0, .5);
+      }
+
+      /* Janela por cima (detalhes e recado): abre sobre a página, fechar volta */
+      .janela-fundo {
+        position: fixed; inset: 0; z-index: 80;
+        background: rgba(0, 0, 0, .55);
+        display: grid; place-items: center; padding: 16px;
+      }
+      .janela {
+        background: var(--cartao); color: var(--texto);
+        border-radius: 18px; box-shadow: 0 8px 40px var(--sombra-barra);
+        width: 100%; max-width: 740px; max-height: 92vh; overflow-y: auto;
+        padding: 20px;
+      }
+      .janela-topo {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 14px; margin-bottom: 6px;
+      }
+      .janela-topo h2 { margin: 0; font-size: 25px; }
+      #btn-fechar-janela {
+        background: var(--btn-claro-fundo); color: var(--btn-claro-texto);
+        min-height: 50px; padding: 8px 16px; white-space: nowrap;
+      }
+      .janela .detalhes { border-top: 0; margin-top: 0; padding-top: 0; }
+      .janela #recado-enviar-card { box-shadow: none; margin: 0; padding: 4px 2px; }
+
+      /* Botãozinho redondo de mensagem, fixo no canto inferior direito */
+      #btn-recado-flutuante {
+        position: fixed; right: 16px; z-index: 40;
+        bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 48px);
+        width: 60px; height: 60px; min-height: 60px; border-radius: 50%;
+        background: #1a7f37; color: #fff; font-size: 27px; line-height: 1;
+        padding: 0; box-shadow: 0 4px 16px var(--sombra-barra);
+      }
+      #btn-recado-flutuante:active { background: #14662c; }
+
+      /* Botões saltados (relevo 3D, cores vibrantes — pedido do Arruda) */
+      :root {
+        --btn-borda: rgba(255, 255, 255, .38);
+        --btn-base: rgba(0, 0, 0, .55);
+        --btn-brilho: rgba(255, 255, 255, .38);
+        --btn-claro-topo: #3d4f63;
+        --cartao-topo: #18222d;
+      }
+      :root[data-tema="claro"] {
+        --btn-borda: rgba(20, 64, 107, .35);
+        --btn-base: rgba(20, 50, 80, .38);
+        --btn-brilho: rgba(255, 255, 255, .75);
+        --btn-claro-topo: #ffffff;
+        --cartao-topo: #ffffff;
+      }
+      button {
+        border: 1.5px solid var(--btn-borda);
+        box-shadow:
+          inset 0 1.5px 0 var(--btn-brilho),
+          inset 0 -3px 0 rgba(0, 0, 0, .22),
+          0 4px 0 var(--btn-base),
+          0 8px 16px var(--sombra-barra);
+        transition: transform .08s ease, box-shadow .08s ease, filter .12s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button:hover { filter: brightness(1.09) saturate(1.12); }
+      button:active {
+        transform: translateY(3px);
+        box-shadow:
+          inset 0 1px 0 var(--btn-brilho),
+          inset 0 -1px 0 rgba(0, 0, 0, .22),
+          0 1px 0 var(--btn-base),
+          0 3px 8px var(--sombra-barra);
+      }
+      button:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+      button:disabled { transform: none; filter: saturate(.55); }
+
+      /* Ações principais: verde vibrante */
+      .btn-green, #btn-recado-flutuante {
+        background: linear-gradient(180deg, #3ed36a 0%, #1fae4a 52%, #147a33 100%);
+        color: #fff; border-color: rgba(10, 80, 32, .65);
+        text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+      }
+      .btn-green:active, #btn-recado-flutuante:active {
+        background: linear-gradient(180deg, #2fbf5c 0%, #178a3c 55%, #0f6629 100%);
+      }
+      #btn-recado-flutuante {
+        box-shadow:
+          inset 0 2px 0 rgba(255, 255, 255, .45),
+          inset 0 -4px 0 rgba(0, 0, 0, .25),
+          0 5px 0 rgba(8, 70, 28, .8),
+          0 12px 24px var(--sombra-barra);
+      }
+
+      /* Botões claros/secundários: relevo sem perder a leitura */
+      .btn-light, #btn-fechar-janela {
+        background: linear-gradient(180deg, var(--btn-claro-topo) 0%, var(--btn-claro-fundo) 100%);
+        color: var(--btn-claro-texto);
+      }
+      #btn-fechar-janela {
+        background: linear-gradient(180deg, #ff8a5c 0%, #e8552f 55%, #c53d1c 100%);
+        color: #fff; border-color: rgba(120, 35, 10, .6);
+        text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+      }
+      .btn-ver-todas {
+        background: linear-gradient(180deg, #7b5cff 0%, #5a3ee0 55%, #452bb8 100%);
+        color: #fff; border-color: rgba(45, 25, 130, .65);
+        text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+      }
+
+      /* Topo: Menu/Abas e claro/escuro, juntinhos e saltados */
+      #btn-tema, #btn-nav-modo {
+        background: linear-gradient(180deg, #3fa9f5 0%, #1d7fd6 55%, #1463ad 100%);
+        border: 1.5px solid rgba(255, 255, 255, .75);
+        text-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+        box-shadow:
+          inset 0 1.5px 0 rgba(255, 255, 255, .55),
+          inset 0 -3px 0 rgba(0, 0, 0, .25),
+          0 4px 0 rgba(6, 42, 74, .85),
+          0 8px 16px rgba(0, 0, 0, .35);
+      }
+      #btn-tema:active, #btn-nav-modo:active {
+        background: linear-gradient(180deg, #2f96e8 0%, #176fb8 55%, #0f5490 100%);
+      }
+      #btn-menu {
+        background: linear-gradient(180deg, #3fa9f5 0%, #1d7fd6 55%, #1463ad 100%);
+        color: #fff; border-color: rgba(8, 55, 100, .65);
+        text-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+      }
+
+      /* Abas: cada uma com sua cor vibrante; a ativa, mais forte e destacada */
+      .abas button {
+        color: #fff; border-color: rgba(0, 0, 0, .35);
+        text-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+      }
+      .abas button:nth-child(1)  { background: linear-gradient(180deg, #3fa9f5, #176fb8); }
+      .abas button:nth-child(2)  { background: linear-gradient(180deg, #ff9a3d, #d96a06); }
+      .abas button:nth-child(3)  { background: linear-gradient(180deg, #ff6b5e, #cf3527); }
+      .abas button:nth-child(4)  { background: linear-gradient(180deg, #b07fe8, #7c3fc4); }
+      .abas button:nth-child(5)  { background: linear-gradient(180deg, #3ed36a, #147a33); }
+      .abas button:nth-child(6)  { background: linear-gradient(180deg, #2fd4c4, #0b8a7d); }
+      .abas button:nth-child(7)  { background: linear-gradient(180deg, #5c8cff, #2f4fd0); }
+      .abas button:nth-child(8)  { background: linear-gradient(180deg, #f2b33d, #c07f08); }
+      .abas button:nth-child(9)  { background: linear-gradient(180deg, #ffd23d, #d99a06); }
+      .abas button:nth-child(10) { background: linear-gradient(180deg, #ff5c8a, #cf2a5c); }
+      .abas button:nth-child(11) { background: linear-gradient(180deg, #45b6e8, #0b6e99); }
+      .abas button.ativo {
+        filter: brightness(1.14) saturate(1.18);
+        border-color: #fff;
+        box-shadow:
+          inset 0 2px 0 rgba(255, 255, 255, .6),
+          inset 0 -3px 0 rgba(0, 0, 0, .25),
+          inset 0 0 0 2px rgba(255, 255, 255, .55),
+          0 5px 0 var(--btn-base),
+          0 10px 20px var(--sombra-barra);
+      }
+
+      /* Botões-cartão: mesmo relevo, mantendo o fundo do cartão */
+      .mes-card, .cartao-caminhao, .ultima-topo, .rastreamento-item {
+        background: linear-gradient(180deg, var(--cartao-topo) 0%, var(--cartao) 100%);
+        border-color: var(--borda-suave);
+      }
+      .rastreamento-item { background: linear-gradient(180deg, var(--btn-claro-topo) 0%, var(--aba-fundo) 100%); }
+      .rastreamento-item.destacado {
+        background: linear-gradient(180deg, #2a6db3 0%, var(--destaque) 100%);
+        color: #fff;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        button { transition: none; }
+        button:active { transform: none; }
+      }
     </style>
   </head>
   <body>
@@ -448,8 +645,12 @@
           <h1>🚛 Anotações de Bordo — Painel</h1>
           <p>Arruda Tecnologia</p>
         </div>
-        <button id="btn-tema" type="button" aria-pressed="false"
-                title="Trocar entre tela clara e tela escura">☀️ Tela clara</button>
+        <div class="header-botoes">
+          <button id="btn-nav-modo" type="button" aria-pressed="false"
+                  title="Alternar entre navegação por menu e por abas">☰ Menu</button>
+          <button id="btn-tema" type="button" aria-pressed="false"
+                  title="Trocar entre tela clara e tela escura">☀️ Tela clara</button>
+        </div>
       </div>
     </header>
 
@@ -478,6 +679,7 @@
               <button id="btn-sair" class="btn-light" type="button">Sair</button>
             </div>
           </div>
+          <div id="menu-fundo" hidden></div>
           <nav class="abas" id="abas" aria-label="Páginas do painel">
             <button type="button" data-pagina="inicio" class="ativo">🏠 Início</button>
             <button type="button" data-pagina="viagens">🚛 Viagens</button>
@@ -644,7 +846,7 @@
 
         <!-- Recados para os motoristas -->
         <section id="pagina-recados" class="pagina" hidden>
-          <div class="card">
+          <div class="card" id="recado-enviar-card" hidden>
             <h2>📣 Recados para os motoristas</h2>
             <p class="dica">
               Escreva o recado e toque em enviar: ele aparece no aplicativo dos motoristas,
@@ -663,6 +865,20 @@
         </section>
       </section>
     </main>
+
+    <!-- Janela por cima: detalhes e formulário de recado abrem aqui -->
+    <div id="janela-fundo" class="janela-fundo" hidden>
+      <div class="janela" role="dialog" aria-modal="true" aria-labelledby="janela-titulo">
+        <div class="janela-topo">
+          <h2 id="janela-titulo">Detalhes</h2>
+          <button id="btn-fechar-janela" type="button">✕ Fechar</button>
+        </div>
+        <div id="janela-conteudo"></div>
+      </div>
+    </div>
+    <button id="btn-recado-flutuante" type="button" hidden
+            title="Enviar recado para os motoristas"
+            aria-label="Enviar recado para os motoristas">💬</button>
 
     <div class="assinatura" aria-hidden="true">Arruda</div>
 
@@ -689,7 +905,10 @@
       var temaAtual = document.documentElement.getAttribute("data-tema") === "claro"
         ? "claro" : "escuro";
       var paginaAtual = "inicio";
-      var viagensAbertas = {};
+      var navModo = document.documentElement.getAttribute("data-nav") === "menu"
+        ? "menu" : "abas";
+      var detalhesPorChave = {}; // detalhes de viagem p/ abrir na janela por cima
+      var recadoNaJanela = false; // formulário de recado está dentro da janela?
 
       var MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho",
                    "agosto","setembro","outubro","novembro","dezembro"];
@@ -1261,14 +1480,59 @@
         });
         return melhor;
       }
-      function litrosDaViagem(t) {
-        var soma = 0;
-        abastecimentos.forEach(function (a) {
-          var v = viagemDoAbastecimento(a);
-          if (v && t.id !== undefined && v.id === t.id) soma += numero(a.litros);
-        });
-        return soma > 0 ? soma : numero(t.litros);
+      function intervaloDaViagem(t) {
+        var ini = temNum(t.kmIni) ? numero(t.kmIni)
+          : (temNum(t.kmIniVazio) ? numero(t.kmIniVazio) : null);
+        var fim = temNum(t.kmFim) ? numero(t.kmFim)
+          : (temNum(t.kmFimVazio) ? numero(t.kmFimVazio)
+          : (temNum(t.kmFimCarregado) ? numero(t.kmFimCarregado) : null));
+        return (ini !== null && fim !== null && fim > ini)
+          ? { ini: ini, fim: fim } : null;
       }
+      /* Diesel CONSUMIDO na viagem (v3.3 do aplicativo, mesma conta aqui):
+         NÃO é a soma dos abastecimentos com KM dentro da viagem — isso é
+         óleo COMPRADO no caminho (o enchimento final repõe o que já
+         queimou e ainda deixa o tanque cheio para a próxima). O certo é
+         repartir os litros de cada ciclo fechado tanque-cheio a
+         tanque-cheio proporcionalmente aos km da viagem dentro daquele
+         ciclo. Km da viagem ainda fora de ciclo fechado não entra (sem
+         inventar número): kmCoberto diz quanto da viagem já tem consumo
+         conhecido, e a média da viagem é kmCoberto ÷ litros repartidos.
+         Na visão "Todos os motoristas", só entram ciclos do MESMO
+         motorista da viagem: ciclo de outro caminhão com KM parecido
+         nunca conta. Dado antigo sem motoristaId continua funcionando
+         (motorista único); viagem sem motoristaId no meio de vários
+         motoristas não recebe ciclo de ninguém, para não chutar. */
+      function dieselInfoDaViagem(t) {
+        var iv = intervaloDaViagem(t);
+        if (!iv) {
+          var kmTotalSemIntervalo = kmDaViagem(t).total;
+          return { litros: numero(t.litros),
+                   kmCoberto: numero(t.litros) > 0 ? kmTotalSemIntervalo : 0,
+                   kmTotal: kmTotalSemIntervalo };
+        }
+        var ciclos = ciclosTanqueCheio();
+        if (!t.motoristaId) {
+          var donos = {};
+          ciclos.forEach(function (c) {
+            if (c.motoristaId) donos[c.motoristaId] = true;
+          });
+          if (Object.keys(donos).length > 1) {
+            return { litros: 0, kmCoberto: 0, kmTotal: iv.fim - iv.ini };
+          }
+        }
+        var litros = 0, kmCoberto = 0;
+        ciclos.forEach(function (c) {
+          if (t.motoristaId && c.motoristaId && c.motoristaId !== t.motoristaId) return;
+          var ini = Math.max(iv.ini, c.kmInicio), fim = Math.min(iv.fim, c.kmFim);
+          if (fim > ini && c.kmRodado > 0) {
+            kmCoberto += fim - ini;
+            litros += c.litros * (fim - ini) / c.kmRodado;
+          }
+        });
+        return { litros: litros, kmCoberto: kmCoberto, kmTotal: iv.fim - iv.ini };
+      }
+      function litrosDaViagem(t) { return dieselInfoDaViagem(t).litros; }
       /* Consumo pelo óleo CONSUMIDO (v2.7, mesma conta do aplicativo):
          ciclos de tanque cheio a tanque cheio. Litros do ciclo = soma dos
          abastecimentos depois do tanque cheio inicial até o próximo tanque
@@ -1288,7 +1552,10 @@
         });
         return melhor;
       }
-      function ciclosTanqueCheioUmMotorista() {
+      // motoristaId (quando conhecido) só etiqueta cada ciclo com o dono
+      // dele, para a média da viagem não misturar caminhões; não muda
+      // km, litros nem média do ciclo, logo mês/%/salário ficam iguais.
+      function ciclosTanqueCheioUmMotorista(motoristaId) {
         var lista = abastecimentosOrdenados(), ciclos = [];
         var inicio = null, litrosGuardados = 0;
         lista.forEach(function (a) {
@@ -1303,7 +1570,8 @@
                 ciclos.push({ data: a.data, kmInicio: ref, kmFim: km,
                   kmRodado: km - ref, litros: litrosGuardados,
                   media: (km - ref) / litrosGuardados, tanqueCheio: true,
-                  referenciaViagem: true, abastecimento: a });
+                  referenciaViagem: true, abastecimento: a,
+                  motoristaId: motoristaId || a.motoristaId || null });
               }
               inicio = { km: km }; litrosGuardados = 0;
             }
@@ -1316,7 +1584,8 @@
               ciclos.push({ data: a.data, kmInicio: inicio.km, kmFim: km,
                 kmRodado: rodado, litros: litrosGuardados,
                 media: rodado / litrosGuardados, tanqueCheio: true,
-                abastecimento: a });
+                abastecimento: a,
+                motoristaId: motoristaId || a.motoristaId || null });
             }
             inicio = { km: km }; litrosGuardados = 0;
           }
@@ -1337,7 +1606,7 @@
         listaIds.forEach(function (id) {
           abastecimentos = abastTodos.filter(function (a) { return a.motoristaId === id; });
           viagens = viagensTodas.filter(function (t) { return t.motoristaId === id; });
-          var c = ciclosTanqueCheioUmMotorista();
+          var c = ciclosTanqueCheioUmMotorista(id);
           guardados += c.litrosGuardados || 0;
           todos = todos.concat(c);
         });
@@ -1424,12 +1693,20 @@
         }
         return "Conta automática: média real " + fmt(info.media, 2) + " km/L (" +
           fmt(info.km, 0) + " km ÷ " + fmt(info.litros, 0) + " L) com meta ponderada de " +
-          fmt(info.meta, 2) + " km/L → " + fmt(info.pct, 2) +
-          "% (cada 0,10 km/L acima ou abaixo da meta muda 1%; entre 8% e 13% antes do bônus).";
+          fmt(info.meta, 2) + " km/L → " + pctColorida(info.pct) +
+          " (cada 0,10 km/L acima ou abaixo da meta muda 1%; entre 8% e 13% antes do bônus).";
+      }
+      // Regra de cor da % alcançada, em todas as páginas:
+      // 10% ou mais = verde; abaixo de 10% (9,99% para baixo) = vermelha.
+      function classePct(pct) { return pct >= 10 ? "bom" : "ruim"; }
+      // % alcançada (ou a efetiva com bônus) colorida dentro de um texto.
+      function pctColorida(pct) {
+        return '<span class="pct-cor ' + classePct(pct) + '">' +
+               fmt(pct, 2) + "%</span>";
       }
       // Selo colorido da % alcançada: verde a partir de 10%, vermelha abaixo.
       function seloPctAlcancada(pct) {
-        return '<span class="pct-destaque ' + (pct >= 10 ? "bom" : "ruim") + '">' +
+        return '<span class="pct-destaque ' + classePct(pct) + '">' +
                fmt(pct, 2) + "% " + (pct >= 10 ? "✅" : "⚠️") + "</span>";
       }
       // Como o bônus automático entra na % (sal = retorno de salarioDe).
@@ -1437,7 +1714,7 @@
         if (!sal.bonus) return "sem bônus (abaixo de 10%)";
         if (sal.pct >= 14) return "já no teto de 14%";
         if (sal.limitado) return "com o bônus de +1%, ficou no teto de 14%";
-        return "com bônus de +1% = " + fmt(sal.efetiva, 2) + "%";
+        return "com bônus de +1% = " + pctColorida(sal.efetiva);
       }
       // rotulo = "dezembro de 2026" / "todos os meses" (já em texto, sem HTML).
       function avisoPctFalta(rotulo, info) {
@@ -1756,8 +2033,10 @@
       }
       function detalhesUltimaViagem(t) {
         var km = kmDaViagem(t), frete = freteDaViagem(t), ton = tonCerta(t.ton);
-        var litros = litrosDaViagem(t);
-        var consumo = litros > 0 && km.total > 0 ? km.total / litros : null;
+        var diesel = dieselInfoDaViagem(t), litros = diesel.litros;
+        // Média só sobre os km já dentro de ciclo fechado (diesel consumido).
+        var consumo = litros > 0 && diesel.kmCoberto > 0
+          ? diesel.kmCoberto / litros : null;
         var meta = metaPonderada(km.vazio, km.carregado);
         return '<div class="detalhes"><table class="linhas">' +
           linha("Data", esc(dataBR(t.data))) +
@@ -1769,6 +2048,13 @@
           linha("KM total", fmt(km.total, 0) + " km") +
           linha("Toneladas", fmt(ton, 2) + " t") +
           (numero(t.valorTon) > 0 ? linha("Valor da tonelada", moeda(numero(t.valorTon))) : "") +
+          (litros > 0
+            ? linha("Diesel consumido", fmt(litros, 1) + " L" +
+                (diesel.kmCoberto < diesel.kmTotal * 0.99
+                  ? " (parte em ciclo fechado)" : ""))
+            : (km.total > 0
+                ? linha("Diesel consumido", "aguardando fechar o ciclo do tanque")
+                : "")) +
           (consumo !== null ? linha("Média da viagem", fmt(consumo, 2) + " km/L" +
             (meta !== null ? " (meta " + fmt(meta, 2) + ")" : "")) : "") +
           linha("<b>Frete / faturamento</b>", moeda(frete), "grande bom") +
@@ -1788,10 +2074,14 @@
         return html + lista.map(function (t, indice) {
           var km = kmDaViagem(t), ton = tonCerta(t.ton);
           var chave = t.id !== undefined ? String(t.id) : "v" + indice;
-          var aberta = !!viagensAbertas[chave];
+          // Detalhe abre na janela por cima, sem esticar a página para baixo.
+          detalhesPorChave[chave] = {
+            titulo: "🚛 " + texto(t.material) + " · " + dataBR(t.data),
+            html: detalhesUltimaViagem(t)
+          };
           return '<article class="ultima-viagem">' +
             '<button type="button" class="ultima-topo" data-inicio-viagem="' + esc(chave) +
-              '" aria-expanded="' + aberta + '">' +
+              '" aria-haspopup="dialog">' +
               '<span class="ultima-info">' +
                 '<span class="ultima-rota">' + esc(texto(t.origem)) + " → " +
                   esc(texto(t.destino)) + "</span>" +
@@ -1799,9 +2089,8 @@
                   esc(dataBR(t.data)) + " · " + fmt(ton, 2) + " t · " +
                   fmt(km.total, 0) + " km</span></span>" +
               '<span class="ultima-frete">Frete: ' + moeda(freteDaViagem(t)) +
-                '<span class="seta" aria-hidden="true">' + (aberta ? "⌄" : "›") + "</span></span>" +
+                '<span class="seta" aria-hidden="true">›</span></span>' +
             "</button>" +
-            (aberta ? detalhesUltimaViagem(t) : "") +
             "</article>";
         }).join("");
       }
@@ -1824,8 +2113,9 @@
         var pctSub = sal === null
           ? avisoPctFalta(rotuloPeriodo(periodoInicio), infoPct)
           : explicacaoPct(infoPct) + " " + (sal.bonus
-              ? "Fez " + fmt(infoPct.pct, 2) + "% + bônus de 1% = " + fmt(sal.efetiva, 2) +
-                "% do faturamento (" + moeda(sal.bonusValor) + " de bônus)."
+              ? "Fez " + pctColorida(infoPct.pct) + " + bônus de 1% = " +
+                pctColorida(sal.efetiva) +
+                " do faturamento (" + moeda(sal.bonusValor) + " de bônus)."
               : "Sem bônus: abaixo de 10% não soma o 1% automático.");
         var mediaClasse = acima === null ? "" : acima ? "verde" : "vermelho";
         var manut = manutencoesPeriodo(periodoInicio);
@@ -1858,7 +2148,7 @@
                  sal === null ? "—" : moeda(sal.total),
                  sal === null
                    ? avisoPctFalta(rotuloPeriodo(periodoInicio), infoPct)
-                   : fmt(sal.efetiva, 2) + "% do faturamento de " + moeda(s.faturamento) +
+                   : pctColorida(sal.efetiva) + " do faturamento de " + moeda(s.faturamento) +
                      " (" + textoFontePct(infoPct) + "). Para simular outra %, abra o Resumo do mês.",
                  "destaque") +
           cartao(infoPct.fonte === "manual" ? "% manual do período" : "% automática do período",
@@ -1875,10 +2165,7 @@
           listaUltimasViagens();
         el("inicio-conteudo").querySelectorAll("[data-inicio-viagem]").forEach(function (btn) {
           btn.addEventListener("click", function () {
-            var chave = btn.getAttribute("data-inicio-viagem");
-            viagensAbertas[chave] = !viagensAbertas[chave];
-            renderInicio();
-            ajustarValores();
+            abrirJanelaDetalhe(btn.getAttribute("data-inicio-viagem"));
           });
         });
         var btnTodas = el("inicio-conteudo").querySelector("[data-ver-todas]");
@@ -1917,8 +2204,10 @@
         }
         el("viagens-conteudo").innerHTML = lista.map(function (t, indice) {
           var km = kmDaViagem(t), frete = freteDaViagem(t), ton = tonCerta(t.ton);
-          var litros = litrosDaViagem(t);
-          var consumo = litros > 0 && km.total > 0 ? km.total / litros : null;
+          var diesel = dieselInfoDaViagem(t), litros = diesel.litros;
+          // Média só sobre os km já dentro de ciclo fechado (diesel consumido).
+          var consumo = litros > 0 && diesel.kmCoberto > 0
+            ? diesel.kmCoberto / litros : null;
           var meta = metaPonderada(km.vazio, km.carregado);
           // Desempenho de consumo: média real ÷ meta ponderada (100% = bateu a meta).
           var desempenho = consumo !== null && meta !== null && meta > 0
@@ -1928,7 +2217,6 @@
           var pctMes = infoPct === null ? null : infoPct.pct;
           var sal = pctMes === null ? null : salarioDe(frete, pctMes);
           var chave = t.id !== undefined ? String(t.id) : "v" + indice;
-          var aberta = !!viagensAbertas[chave];
           var html = '<article class="item">' +
             '<div class="item-topo"><span>' + esc(dataBR(t.data)) + " · " +
               esc(texto(t.material)) + '</span><span class="preco">' + moeda(frete) + "</span></div>" +
@@ -1939,6 +2227,13 @@
               (numero(t.valorTon) > 0 ? " × " + moeda(numero(t.valorTon)) + "/t" : "") +
               " · 🛣 <b>" + fmt(km.total, 0) + " km</b> (" + fmt(km.vazio, 0) + " vazio · " +
               fmt(km.carregado, 0) + " carregado)" +
+              (litros > 0
+                ? "<br>⛽ Diesel consumido: <b>" + fmt(litros, 1) + " L</b>" +
+                  (diesel.kmCoberto < diesel.kmTotal * 0.99
+                    ? " (parte em ciclo fechado)" : "")
+                : (km.total > 0
+                    ? "<br>⛽ Diesel consumido: aguardando fechar o ciclo do tanque"
+                    : "")) +
               (consumo !== null ? "<br>⛽ Média da viagem: <b>" + fmt(consumo, 2) + " km/L</b>" +
                 (meta !== null ? " (meta ponderada " + fmt(meta, 2) + " km/L)" : "") : "") +
               (desempenho !== null
@@ -1947,7 +2242,9 @@
                   "% da meta " + (desempenho >= 100 ? "✅" : "⚠️") + "</span>"
                 : "<br>🎯 Desempenho de consumo: <b>sem cálculo ainda</b> — " +
                   (consumo === null
-                    ? "faltam os litros/abastecimento desta viagem."
+                    ? (km.total > 0
+                        ? "aguardando fechar o ciclo do tanque para saber o diesel consumido."
+                        : "faltam os km desta viagem.")
                     : "faltam os km vazio/carregado desta viagem.")) +
               (sal !== null
                 ? "<br>💰 Seu salário estimado nesta viagem: <b>" + moeda(sal.total) + "</b>" +
@@ -1962,10 +2259,11 @@
               (t.obs ? "<br>📝 " + esc(t.obs) : "") +
             "</div>" +
             '<button type="button" class="btn-light btn-detalhes" data-viagem="' + esc(chave) +
-              '" aria-expanded="' + aberta + '">' +
-              (aberta ? "Fechar detalhes" : "Ver detalhes completos") + "</button>";
-          if (aberta) {
-            html += '<div class="detalhes"><table class="linhas">' +
+              '" aria-haspopup="dialog">Ver detalhes completos</button>';
+          // Detalhes completos abrem na janela por cima (não esticam a página).
+          detalhesPorChave[chave] = {
+            titulo: "🚛 " + texto(t.material) + " · " + dataBR(t.data),
+            html: '<div class="detalhes"><table class="linhas">' +
               linha("Data", esc(dataBR(t.data))) +
               linha("Material", esc(texto(t.material))) +
               linha("Local do carregamento", esc(texto(t.origem))) +
@@ -1983,7 +2281,13 @@
               (numero(t.valorTon) > 0 ? linha("Valor da tonelada", moeda(numero(t.valorTon))) : "") +
               linha("Frete / faturamento", moeda(frete)) +
               (km.total > 0 ? linha("Faturamento por km", moeda(frete / km.total) + "/km") : "") +
-              (litros > 0 ? linha("Litros de diesel", fmt(litros, 1) + " L") : "") +
+              (litros > 0
+                ? linha("Diesel consumido", fmt(litros, 1) + " L" +
+                    (diesel.kmCoberto < diesel.kmTotal * 0.99
+                      ? " (parte em ciclo fechado)" : ""))
+                : (km.total > 0
+                    ? linha("Diesel consumido", "aguardando fechar o ciclo do tanque")
+                    : "")) +
               (consumo !== null ? linha("Consumo real da viagem", fmt(consumo, 2) + " km/L") : "") +
               (meta !== null ? linha("Meta ponderada da viagem", fmt(meta, 2) + " km/L") : "") +
               (desempenho !== null
@@ -1992,33 +2296,34 @@
                         '">' + fmt(desempenho, 1) + "% da meta " +
                         (desempenho >= 100 ? "✅" : "⚠️") + "</span>")
                 : linha("🎯 Desempenho de consumo",
-                        consumo === null ? "faltam os litros/abastecimento desta viagem"
-                                         : "faltam os km vazio/carregado desta viagem")) +
+                        consumo === null
+                          ? (km.total > 0
+                              ? "aguardando fechar o ciclo do tanque para saber o diesel consumido"
+                              : "faltam os km desta viagem")
+                          : "faltam os km vazio/carregado desta viagem")) +
               (sal !== null
                 ? linha("🏆 " + (infoPct.fonte === "manual" ? "% manual" : "% automática") +
                         " de " + esc(mesBR(mesViagem)),
                         seloPctAlcancada(pctMes)) +
-                  linha("Como saiu a %", esc(explicacaoPct(infoPct)), "quebra") +
+                  linha("Como saiu a %", explicacaoPct(infoPct), "quebra") +
                   linha("Bônus automático",
                         sal.bonus ? textoBonus(sal) + " (" + moeda(sal.bonusValor) + ")"
                                   : "sem bônus — abaixo de 10%") +
                   linha("<b>Seu salário estimado nesta viagem (" +
-                        fmt(sal.efetiva, 2) + "%)</b>", moeda(sal.total), "grande bom")
+                        pctColorida(sal.efetiva) + ")</b>", moeda(sal.total),
+                        "grande " + classePct(pctMes))
                 : linha("🏆 % do mês desta viagem",
                         mesViagem.length === 7
                           ? avisoPctFalta(mesBR(mesViagem), infoPct)
                           : "viagem sem data: não dá para saber a % do mês dela", "quebra")) +
               (t.obs ? linha("Observações", esc(t.obs)) : "") +
-              "</table></div>";
-          }
+              "</table></div>"
+          };
           return html + "</article>";
         }).join("");
         el("viagens-conteudo").querySelectorAll("[data-viagem]").forEach(function (btn) {
           btn.addEventListener("click", function () {
-            var chave = btn.getAttribute("data-viagem");
-            viagensAbertas[chave] = !viagensAbertas[chave];
-            renderViagens();
-            ajustarValores();
+            abrirJanelaDetalhe(btn.getAttribute("data-viagem"));
           });
         });
       }
@@ -2164,12 +2469,12 @@
           '<div class="grade">' +
           cartao((simulando ? "💰 Seu salário simulado — " : "💰 Seu salário estimado — ") +
                  esc(mesBR(mesResumo)), moeda(sal.total),
-                 fmt(sal.efetiva, 2) + "% do faturamento de " + moeda(s.faturamento) +
+                 pctColorida(sal.efetiva) + " do faturamento de " + moeda(s.faturamento) +
                  (infoPct.pct === null
                    ? ". Simulação: falta fechar o ciclo do tanque neste mês para calcular a % automática."
                    : simulando
                      ? ". Simulação: sua " + textoFontePct(infoPct) + " é " +
-                       fmt(infoPct.pct, 2) + "%."
+                       pctColorida(infoPct.pct) + "."
                      : " (" + textoFontePct(infoPct) + ")."), "destaque") +
           cartao("🏦 Lucro líquido do caminhão", moeda(s.lucroLiquido),
                  "Faturamento menos diesel e despesas",
@@ -2184,19 +2489,19 @@
                       ? "Sua % manual salva no aplicativo neste mês"
                       : "Sua % automática neste mês",
                     seloPctAlcancada(infoPct.pct)) +
-              linha("Como saiu a %", esc(explicacaoPct(infoPct)), "quebra")) +
+              linha("Como saiu a %", explicacaoPct(infoPct), "quebra")) +
           linha("% usada nesta simulação",
                 '<span class="' + (pct >= 10 ? "bom" : "ruim") + '">' + fmt(pct, 2) + "% " +
                 (pct >= 10 ? "✅" : "⚠️") + "</span>") +
-          linha("Salário base (" + fmt(pct, 2) + "% do faturamento)", moeda(sal.base)) +
+          linha("Salário base (" + pctColorida(pct) + " do faturamento)", moeda(sal.base)) +
           (sal.bonus
             ? linha("🎉 Bônus automático (+1%)", moeda(sal.bonusValor))
             : linha("Bônus", "sem bônus — abaixo de 10%")) +
           (sal.limitado
             ? linha("⚠️ Teto de 14%", "com o bônus passaria de 14%, então ficou em 14%")
             : "") +
-          linha("<b>SEU SALÁRIO TOTAL (" + fmt(sal.efetiva, 2) + "%)</b>",
-                moeda(sal.total), "grande bom") +
+          linha("<b>SEU SALÁRIO TOTAL (" + pctColorida(sal.efetiva) + ")</b>",
+                moeda(sal.total), "grande " + classePct(pct)) +
           (s.reaisPorKm !== null ? linha("Faturamento por km", moeda(s.reaisPorKm) + "/km") : "") +
           (s.kmTotal > 0 ? linha("Seu salário por km", moeda(sal.total / s.kmTotal) + "/km") : "") +
           "</table>" +
@@ -2322,7 +2627,7 @@
                 : "<br>Média: falta fechar o ciclo do tanque neste mês") +
               (sal !== null
                 ? "<br>Seu salário do mês: <b>" + moeda(sal.total) + "</b> (" +
-                  fmt(sal.efetiva, 2) + "% do faturamento)"
+                  pctColorida(sal.efetiva) + " do faturamento)"
                 : "<br>Seu salário do mês: <b>falta fechar o ciclo do tanque para calcular a %</b>") +
               '<br><span class="dica">Toque para abrir o Resumo deste mês</span></div></button>';
           }
@@ -2953,7 +3258,19 @@
       function leiturasDoRecado(id) {
         return recadosLidos.filter(function (l) { return l.recado_id === id; });
       }
+      // Só a Empresa envia recado: formulário e botãozinho 💬 só aparecem
+      // para administrador (ou demonstração). O servidor também bloqueia.
+      function atualizarVisibilidadeRecado() {
+        var podeEnviar = ehDono || modoDemo;
+        var quadroEnviar = el("recado-enviar-card");
+        if (quadroEnviar && !recadoNaJanela) quadroEnviar.hidden = !podeEnviar;
+        var flutuante = el("btn-recado-flutuante");
+        if (flutuante) {
+          flutuante.hidden = !(podeEnviar && !el("tela-painel").hidden);
+        }
+      }
       function renderRecados() {
+        atualizarVisibilidadeRecado();
         var caixa = el("recados-conteudo");
         if (!caixa) return;
         if (recadosErro) {
@@ -2961,8 +3278,10 @@
           return;
         }
         if (!recados.length) {
-          caixa.innerHTML = '<div class="card"><p class="vazio">Nenhum recado enviado ainda. ' +
-            "Escreva o primeiro aqui em cima. 📣</p></div>";
+          caixa.innerHTML = '<div class="card"><p class="vazio">Nenhum recado enviado ainda.' +
+            (ehDono || modoDemo
+              ? " Escreva o primeiro no quadro acima ou no botãozinho 💬 no canto da tela. 📣"
+              : "") + "</p></div>";
           return;
         }
         var html = '<div class="card"><h3>Recados enviados</h3>';
@@ -3011,6 +3330,66 @@
         });
       }
 
+      /* ---------- janela por cima (detalhes e recado) ---------- */
+      function abrirJanela(titulo, html) {
+        el("janela-titulo").textContent = titulo;
+        el("janela-conteudo").innerHTML = html || "";
+        el("janela-fundo").hidden = false;
+        el("btn-fechar-janela").focus();
+      }
+      function fecharJanela() {
+        // Se o formulário de recado estava na janela, ele volta para a
+        // aba Recados (mesmo formulário, mesmos campos, nada se perde).
+        if (recadoNaJanela) {
+          var quadro = el("recado-enviar-card");
+          var secao = el("pagina-recados");
+          if (quadro && secao) secao.insertBefore(quadro, el("recados-conteudo"));
+          recadoNaJanela = false;
+        }
+        el("janela-conteudo").innerHTML = "";
+        el("janela-fundo").hidden = true;
+        atualizarVisibilidadeRecado();
+      }
+      function abrirJanelaDetalhe(chave) {
+        var d = detalhesPorChave[chave];
+        if (d) abrirJanela(d.titulo, d.html);
+      }
+      function abrirJanelaRecado() {
+        if (!(ehDono || modoDemo)) return; // motorista comum não envia recado
+        var quadro = el("recado-enviar-card");
+        if (!quadro) return;
+        abrirJanela("📣 Enviar recado", "");
+        quadro.hidden = false;
+        el("janela-conteudo").appendChild(quadro);
+        recadoNaJanela = true;
+        el("recado-titulo").focus();
+      }
+
+      /* ---------- navegação Menu / Abas ---------- */
+      function fecharMenuLateral() {
+        el("abas").classList.remove("aberto");
+        el("menu-fundo").hidden = true;
+        el("btn-menu").setAttribute("aria-expanded", "false");
+      }
+      function aplicarNav(modo, guardar) {
+        navModo = modo === "menu" ? "menu" : "abas";
+        if (navModo === "menu") {
+          document.documentElement.setAttribute("data-nav", "menu");
+        } else {
+          document.documentElement.removeAttribute("data-nav");
+        }
+        var btn = el("btn-nav-modo");
+        if (btn) {
+          // O botão mostra para onde vai ao apertar (igual ao claro/escuro).
+          btn.textContent = navModo === "menu" ? "▦ Abas" : "☰ Menu";
+          btn.setAttribute("aria-pressed", navModo === "menu" ? "true" : "false");
+        }
+        fecharMenuLateral();
+        if (guardar) {
+          try { localStorage.setItem("painel-arruda-nav", navModo); } catch (e) {}
+        }
+      }
+
       /* ---------- navegação e montagem ---------- */
       function trocarPagina(nome) {
         paginaAtual = nome;
@@ -3020,8 +3399,7 @@
         document.querySelectorAll(".pagina").forEach(function (sec) {
           sec.hidden = sec.id !== "pagina-" + nome;
         });
-        el("abas").classList.remove("aberto");
-        el("btn-menu").setAttribute("aria-expanded", "false");
+        fecharMenuLateral();
         window.scrollTo(0, 0);
         ajustarValores();
       }
@@ -3046,6 +3424,7 @@
         el("tela-login").hidden = true;
         el("tela-painel").hidden = false;
         el("aviso-demo").hidden = !modoDemo;
+        atualizarVisibilidadeRecado();
         carregarDados();
       }
       function sair(mensagem) {
@@ -3056,7 +3435,11 @@
         ehDono = false; todosMotoristas = []; dadosPorMotorista = {};
         motoristaSel = "todos";
         recados = []; recadosLidos = []; recadosErro = "";
-        viagensAbertas = {};
+        fecharJanela();
+        var quadroEnviar = el("recado-enviar-card");
+        if (quadroEnviar) quadroEnviar.hidden = true;
+        el("btn-recado-flutuante").hidden = true;
+        detalhesPorChave = {};
         pctSimulacaoTocada = false;
         cacheInfoPct = {};
         el("senha").value = "";
@@ -3169,9 +3552,23 @@
       });
       el("btn-enviar-recado").addEventListener("click", enviarRecado);
       el("btn-sair").addEventListener("click", function () { sair(""); });
+      aplicarNav(navModo, false);
+      el("btn-nav-modo").addEventListener("click", function () {
+        aplicarNav(navModo === "menu" ? "abas" : "menu", true);
+      });
       el("btn-menu").addEventListener("click", function () {
         var aberto = el("abas").classList.toggle("aberto");
+        el("menu-fundo").hidden = !aberto;
         el("btn-menu").setAttribute("aria-expanded", aberto ? "true" : "false");
+      });
+      el("menu-fundo").addEventListener("click", fecharMenuLateral);
+      el("btn-recado-flutuante").addEventListener("click", abrirJanelaRecado);
+      el("btn-fechar-janela").addEventListener("click", fecharJanela);
+      el("janela-fundo").addEventListener("click", function (ev) {
+        if (ev.target === this) fecharJanela();
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape") { fecharJanela(); fecharMenuLateral(); }
       });
       document.querySelectorAll("#abas button").forEach(function (b) {
         b.addEventListener("click", function () { trocarPagina(b.getAttribute("data-pagina")); });
