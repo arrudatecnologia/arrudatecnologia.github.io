@@ -493,6 +493,21 @@
         min-height: 50px; padding: 8px 16px; white-space: nowrap;
       }
       .janela .detalhes { border-top: 0; margin-top: 0; padding-top: 0; }
+      .janela #barra-dono { box-shadow: none; margin: 0 0 6px; padding: 4px 2px; border: 0; }
+      .janela #controle-periodo { max-width: none; }
+
+      /* Linhazinha compacta no Início (quem + mês), sem as caixas grandes */
+      .linha-selecao {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; flex-wrap: wrap; padding: 12px 16px; margin-bottom: 14px;
+      }
+      .linha-selecao .saudacao { font-size: clamp(20px, 3.5vw, 26px); }
+      .linha-selecao .perfil-detalhe { font-size: 16px; margin-top: 2px; }
+      #resumo-selecao {
+        font-size: 18px; font-weight: 700; color: var(--texto);
+        background: var(--aba-fundo); border: 1px solid var(--borda-suave);
+        border-radius: 999px; padding: 8px 16px; text-align: left;
+      }
       .janela #recado-enviar-card { box-shadow: none; margin: 0; padding: 4px 2px; }
 
       /* Botãozinho redondo de mensagem, fixo no canto inferior direito */
@@ -576,7 +591,7 @@
       }
 
       /* Topo: Menu/Abas e claro/escuro, juntinhos e saltados */
-      #btn-tema, #btn-nav-modo {
+      #btn-tema, #btn-nav-modo, #btn-empresa-topo, #btn-periodo-topo {
         background: linear-gradient(180deg, #3fa9f5 0%, #1d7fd6 55%, #1463ad 100%);
         border: 1.5px solid rgba(255, 255, 255, .75);
         text-shadow: 0 1px 2px rgba(0, 0, 0, .4);
@@ -586,8 +601,12 @@
           0 4px 0 rgba(6, 42, 74, .85),
           0 8px 16px rgba(0, 0, 0, .35);
       }
-      #btn-tema:active, #btn-nav-modo:active {
+      #btn-tema:active, #btn-nav-modo:active,
+      #btn-empresa-topo:active, #btn-periodo-topo:active {
         background: linear-gradient(180deg, #2f96e8 0%, #176fb8 55%, #0f5490 100%);
+      }
+      #btn-empresa-topo, #btn-periodo-topo {
+        color: #fff; font-size: 16px; padding: 8px 12px; min-height: 44px;
       }
       #btn-menu {
         background: linear-gradient(180deg, #3fa9f5 0%, #1d7fd6 55%, #1463ad 100%);
@@ -648,6 +667,10 @@
         <div class="header-botoes">
           <button id="btn-nav-modo" type="button" aria-pressed="false"
                   title="Alternar entre navegação por menu e por abas">☰ Menu</button>
+          <button id="btn-empresa-topo" type="button" hidden aria-haspopup="dialog"
+                  title="Escolher motorista / frota">🏢 Empresa</button>
+          <button id="btn-periodo-topo" type="button" hidden aria-haspopup="dialog"
+                  title="Escolher o mês">📅 Período</button>
           <button id="btn-tema" type="button" aria-pressed="false"
                   title="Trocar entre tela clara e tela escura">☀️ Tela clara</button>
         </div>
@@ -701,27 +724,33 @@
         </div>
         <p id="msg-painel" class="msg" role="status" aria-live="polite"></p>
 
-        <!-- Visão de dono: só aparece para o login de dono -->
-        <div id="barra-dono" class="card dono-barra" hidden>
-          <h2>🏢 Empresa</h2>
-          <p class="dica">Você entrou como empresa e enxerga todas as frotas.
-            Escolha um motorista para ver as páginas só dele, ou deixe em
-            <b>Todos os motoristas</b> para somar a frota inteira.</p>
-          <div class="controle" style="max-width:560px">
-            <label for="sel-motorista">Motorista / frota</label>
-            <select id="sel-motorista"></select>
+        <!-- Seletores guardados: só aparecem na janelinha dos botãozinhos
+             🏢 Empresa e 📅 Período do topo (nós movidos, IDs iguais) -->
+        <div id="empresa-periodo-casa" hidden>
+          <div id="barra-dono" class="card dono-barra" hidden>
+            <p class="dica">Você entrou como empresa e enxerga todas as frotas.
+              Escolha um motorista para ver as páginas só dele, ou deixe em
+              <b>Todos os motoristas</b> para somar a frota inteira.</p>
+            <div class="controle" style="max-width:560px">
+              <label for="sel-motorista">Motorista / frota</label>
+              <select id="sel-motorista"></select>
+            </div>
+          </div>
+          <div class="controle" id="controle-periodo">
+            <label for="sel-periodo">Período</label>
+            <select id="sel-periodo"></select>
           </div>
         </div>
 
         <!-- Início -->
         <section id="pagina-inicio" class="pagina">
-          <div class="card">
-            <h2 class="saudacao" id="saudacao">Olá!</h2>
-            <p class="perfil-detalhe" id="perfil-detalhe" hidden></p>
-            <div class="controle">
-              <label for="sel-periodo">Período</label>
-              <select id="sel-periodo"></select>
+          <div class="card linha-selecao">
+            <div>
+              <h2 class="saudacao" id="saudacao">Olá!</h2>
+              <p class="perfil-detalhe" id="perfil-detalhe" hidden></p>
             </div>
+            <button id="resumo-selecao" type="button" aria-haspopup="dialog"
+                    title="Trocar motorista ou mês"></button>
           </div>
           <div id="inicio-conteudo"></div>
           <div id="dono-conteudo"></div>
@@ -909,6 +938,7 @@
         ? "menu" : "abas";
       var detalhesPorChave = {}; // detalhes de viagem p/ abrir na janela por cima
       var recadoNaJanela = false; // formulário de recado está dentro da janela?
+      var seletorNaJanela = null; // "empresa" | "periodo" | null (seletor na janela)
 
       var MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho",
                    "agosto","setembro","outubro","novembro","dezembro"];
@@ -1278,6 +1308,10 @@
         var barra = el("barra-dono");
         if (!barra) return;
         barra.hidden = !ehDono;
+        var btnEmpresa = el("btn-empresa-topo");
+        if (btnEmpresa) {
+          btnEmpresa.hidden = !(ehDono && !el("tela-painel").hidden);
+        }
         if (!ehDono) return;
         var sel = el("sel-motorista");
         var html = '<option value="todos">🚛 Todos os motoristas (' +
@@ -1878,6 +1912,24 @@
         detalhe.textContent = partes.join(" · ");
         detalhe.hidden = partes.length === 0;
       }
+      // Linhazinha compacta do Início: quem está selecionado + mês.
+      function atualizarResumoSelecao() {
+        var caixa = el("resumo-selecao");
+        if (!caixa) return;
+        var quem;
+        if (ehDono && motoristaSel === "todos") {
+          quem = "🏢 Todos os motoristas (" + todosMotoristas.length + ")";
+        } else if (ehDono) {
+          var m = todosMotoristas.filter(function (x) {
+            return String(x.id) === String(motoristaSel);
+          })[0];
+          quem = "🏢 " + (m ? rotuloMotorista(m) : "Motorista");
+        } else {
+          quem = "🚛 " + ((perfil && perfil.nome) || "Meu caminhão");
+        }
+        caixa.textContent = quem + " · " +
+          rotuloPeriodo(periodoInicio || mesAtual()) + "  ⚙️";
+      }
       function opcoesPeriodo(sel, valorAtual, comTodos) {
         var meses = mesesComDados();
         if (meses.indexOf(mesAtual()) === -1) meses.unshift(mesAtual());
@@ -2096,6 +2148,7 @@
       }
       function renderInicio() {
         periodoInicio = opcoesPeriodo(el("sel-periodo"), periodoInicio, true);
+        atualizarResumoSelecao();
         var s = somar(periodoInicio);
         var infoPct = infoPctDoPeriodo(periodoInicio, s);
         var sal = infoPct.pct === null ? null : salarioDe(s.faturamento, infoPct.pct);
@@ -3338,6 +3391,14 @@
         el("btn-fechar-janela").focus();
       }
       function fecharJanela() {
+        // Se um seletor (Empresa/Período) estava na janela, ele volta
+        // para a casa escondida (mesmo nó, mesmos eventos).
+        if (seletorNaJanela) {
+          var no = el(seletorNaJanela === "empresa" ? "barra-dono" : "controle-periodo");
+          var casa = el("empresa-periodo-casa");
+          if (no && casa) casa.appendChild(no);
+          seletorNaJanela = null;
+        }
         // Se o formulário de recado estava na janela, ele volta para a
         // aba Recados (mesmo formulário, mesmos campos, nada se perde).
         if (recadoNaJanela) {
@@ -3353,6 +3414,20 @@
       function abrirJanelaDetalhe(chave) {
         var d = detalhesPorChave[chave];
         if (d) abrirJanela(d.titulo, d.html);
+      }
+      function abrirJanelaSeletor(qual) {
+        if (qual === "empresa" && !ehDono) return; // frota só p/ administrador
+        if (seletorNaJanela === qual && !el("janela-fundo").hidden) return;
+        fecharJanela();
+        fecharMenuLateral();
+        var no = el(qual === "empresa" ? "barra-dono" : "controle-periodo");
+        if (!no) return;
+        abrirJanela(qual === "empresa" ? "🏢 Empresa" : "📅 Período", "");
+        no.hidden = false;
+        el("janela-conteudo").appendChild(no);
+        seletorNaJanela = qual;
+        var sel = el(qual === "empresa" ? "sel-motorista" : "sel-periodo");
+        if (sel) sel.focus();
       }
       function abrirJanelaRecado() {
         if (!(ehDono || modoDemo)) return; // motorista comum não envia recado
@@ -3423,6 +3498,8 @@
       function abrirPainel() {
         el("tela-login").hidden = true;
         el("tela-painel").hidden = false;
+        el("btn-periodo-topo").hidden = false;
+        renderBarraDono();
         el("aviso-demo").hidden = !modoDemo;
         atualizarVisibilidadeRecado();
         carregarDados();
@@ -3439,6 +3516,8 @@
         var quadroEnviar = el("recado-enviar-card");
         if (quadroEnviar) quadroEnviar.hidden = true;
         el("btn-recado-flutuante").hidden = true;
+        el("btn-empresa-topo").hidden = true;
+        el("btn-periodo-topo").hidden = true;
         detalhesPorChave = {};
         pctSimulacaoTocada = false;
         cacheInfoPct = {};
@@ -3563,6 +3642,15 @@
       });
       el("menu-fundo").addEventListener("click", fecharMenuLateral);
       el("btn-recado-flutuante").addEventListener("click", abrirJanelaRecado);
+      el("btn-empresa-topo").addEventListener("click", function () {
+        abrirJanelaSeletor("empresa");
+      });
+      el("btn-periodo-topo").addEventListener("click", function () {
+        abrirJanelaSeletor("periodo");
+      });
+      el("resumo-selecao").addEventListener("click", function () {
+        abrirJanelaSeletor(ehDono ? "empresa" : "periodo");
+      });
       el("btn-fechar-janela").addEventListener("click", fecharJanela);
       el("janela-fundo").addEventListener("click", function (ev) {
         if (ev.target === this) fecharJanela();
