@@ -351,6 +351,8 @@
       .item-det { margin-top: 8px; color: var(--medio); font-size: 18px; }
       .item-det b { color: var(--texto); }
       .btn-detalhes { margin-top: 14px; width: 100%; }
+      .btn-cte { margin-top: 14px; margin-left: 8px; background: #7c3aed; color: #fff; }
+      .foto-cte { width: 100%; border-radius: 12px; margin-bottom: 14px; }
       @media (min-width: 560px) { .btn-detalhes { width: auto; } }
       .detalhes {
         margin-top: 16px;
@@ -937,6 +939,7 @@
       var navModo = document.documentElement.getAttribute("data-nav") === "menu"
         ? "menu" : "abas";
       var detalhesPorChave = {}; // detalhes de viagem p/ abrir na janela por cima
+      var ctesPorChave = {}; // CT-e de cada viagem, só abre no botão CT-e
       var recadoNaJanela = false; // formulário de recado está dentro da janela?
       var seletorNaJanela = null; // "empresa" | "periodo" | null (seletor na janela)
 
@@ -2083,7 +2086,51 @@
           '<p class="dica">Despesas aqui somam o diesel e as outras despesas; ' +
           "o resultado é o faturamento menos essas despesas, mês a mês.</p></div>";
       }
-      function detalhesUltimaViagem(t) {
+      
+      function htmlCte(t) {
+        var c = t.cte || {};
+        var linhas = "";
+        function add(rotulo, valor) {
+          if (valor !== undefined && valor !== null && String(valor) !== "")
+            linhas += linha(rotulo, esc(valor));
+        }
+        add("Número", c.numero); add("Série", c.serie);
+        add("Data", c.data ? dataBR(c.data) : "");
+        add("Carregamento", c.origem || t.origem);
+        add("Descarga", c.destino || t.destino);
+        add("Material", c.material || t.material);
+        if (numero(c.pesoTon) > 0) add("Peso", fmt(numero(c.pesoTon), 3) + " t");
+        if (numero(c.valorFrete) > 0) add("Valor do frete", moeda(numero(c.valorFrete)));
+        if (numero(c.valorCarga) > 0) add("Valor da carga", moeda(numero(c.valorCarga)));
+        add("Chave", c.chave); add("Arquivo", c.nomeArquivo);
+        return '<div class="detalhes">' +
+          (c.tipo === "foto" && c.arquivo ? '<img class="foto-cte" src="' + c.arquivo + '" alt="Foto do CT-e">' : "") +
+          '<table class="linhas">' + (linhas || linha("CT-e", "Arquivo guardado nesta viagem.")) + "</table>" +
+          ((c.xml || c.arquivo) ? '<button type="button" class="btn-light btn-detalhes" data-baixar-cte="' + esc(String(t.id)) + '">Abrir / baixar CT-e</button>' : "") +
+          "</div>";
+      }
+      function baixarCtePainel(chave) {
+        var t = ctesPorChave[chave]; if (!t || !t.cte) return;
+        var c = t.cte, url;
+        if ((c.tipo === "pdf" || c.tipo === "foto") && c.arquivo) url = c.arquivo;
+        else url = URL.createObjectURL(new Blob([c.xml || ""], { type: "text/xml;charset=utf-8" }));
+        var a = document.createElement("a");
+        a.href = url; a.download = c.nomeArquivo || ("cte-" + (c.numero || t.id) + ".xml");
+        document.body.appendChild(a); a.click(); a.remove();
+        if (url.indexOf("blob:") === 0) setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+      function abrirCtePainel(chave) {
+        var t = ctesPorChave[chave]; if (!t) return;
+        if (!t.cte) {
+          abrirJanela("📄 CT-e", '<div class="detalhes"><p class="vazio">Esta viagem ainda não tem CT-e guardado.<br><br>Para guardar, abra a viagem no aplicativo e toque no botão <b>CT-e</b>: foto, arquivo no celular ou digitar manualmente.</p></div>');
+          return;
+        }
+        abrirJanela("📄 CT-e", htmlCte(t));
+        el("janela-conteudo").querySelectorAll("[data-baixar-cte]").forEach(function (btn) {
+          btn.addEventListener("click", function () { baixarCtePainel(btn.getAttribute("data-baixar-cte")); });
+        });
+      }
+function detalhesUltimaViagem(t) {
         var km = kmDaViagem(t), frete = freteDaViagem(t), ton = tonCerta(t.ton);
         var diesel = dieselInfoDaViagem(t), litros = diesel.litros;
         // Média só sobre os km já dentro de ciclo fechado (diesel consumido).
@@ -2235,7 +2282,7 @@
         });
         var lista = ordenadas.filter(function (t) {
           if (!busca) return true;
-          var alvo = [dataBR(t.data), t.material, t.origem, t.destino, t.obs]
+          var alvo = [dataBR(t.data), t.material, t.origem, t.destino, t.obs, t.cte ? t.cte.numero : "", t.cte ? t.cte.chave : ""]
             .join(" ").toLowerCase();
           return alvo.indexOf(busca) !== -1;
         });
@@ -2312,7 +2359,10 @@
               (t.obs ? "<br>📝 " + esc(t.obs) : "") +
             "</div>" +
             '<button type="button" class="btn-light btn-detalhes" data-viagem="' + esc(chave) +
-              '" aria-haspopup="dialog">Ver detalhes completos</button>';
+              '" aria-haspopup="dialog">Ver detalhes completos</button>' +
+            '<button type="button" class="btn-light btn-detalhes btn-cte" data-cte="' + esc(chave) +
+              '" aria-haspopup="dialog">CT-e' + (t.cte ? " ✓" : "") + '</button>';
+          ctesPorChave[chave] = t;
           // Detalhes completos abrem na janela por cima (não esticam a página).
           detalhesPorChave[chave] = {
             titulo: "🚛 " + texto(t.material) + " · " + dataBR(t.data),
@@ -2377,6 +2427,11 @@
         el("viagens-conteudo").querySelectorAll("[data-viagem]").forEach(function (btn) {
           btn.addEventListener("click", function () {
             abrirJanelaDetalhe(btn.getAttribute("data-viagem"));
+          });
+        });
+        el("viagens-conteudo").querySelectorAll("[data-cte]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            abrirCtePainel(btn.getAttribute("data-cte"));
           });
         });
       }
